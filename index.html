@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>World Tool Box Pro — PDF, Office &amp; Global Utility Suite</title>
-    <meta name="description" content="World Tool Box Pro: Fast, 100% browser-based PDF to Word, Word to PDF, Excel to PDF, PDF Editor, Image Tools, and daily calculators with zero file uploads.">
+    <meta name="description" content="World Tool Box Pro: Fast, 100% browser-based PDF to Word, Word to PDF, Excel to PDF, PDF Editor, Image Tools, OCR, and daily calculators with zero file uploads.">
     <meta name="google-site-verification" content="16rRRF5-6MYBQROI4tY8wDB9zfmPuc5fpHwjptnwc14" />
 
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
@@ -134,7 +134,7 @@
                 <div class="flex-1 max-w-sm hidden lg:block">
                     <div class="relative flex items-center">
                         <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 pointer-events-none"></i>
-                        <input id="navSearchInput" type="text" autocomplete="off" oninput="handleSearchInput(this.value)" placeholder="Search Merge, Split, OCR, Word, Excel..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition-colors" />
+                        <input id="navSearchInput" type="text" autocomplete="off" oninput="handleSearchInput(this.value)" placeholder="Search PDF, OCR, Word, Excel, Age, EMI, QR..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 transition-colors" />
                         <button type="button" id="navClearSearchBtn" onclick="resetSearch()" class="hidden absolute right-2 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Clear search">
                             <i class="fa-solid fa-xmark text-xs"></i>
                         </button>
@@ -170,16 +170,15 @@
                     100% Browser-Based Processing • Fast on Mobile &amp; Desktop • Zero File Uploads
                 </div>
                 <h1 class="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.14] mb-3.5">
-                    World Tool Box Pro — <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-indigo-400 to-emerald-400">All-in-One PDF &amp; Office Suite</span>
+                    World Tool Box Pro — <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-indigo-400 to-emerald-400">PDF, Office &amp; Global Utility Suite</span>
                 </h1>
                 <p class="text-xs sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-5">
-                    39 browser-based PDF, OCR, Office, and document tools right on your device. Merge, split, edit, rotate, compress, convert, and extract text without server uploads.
+                    39 PDF &amp; Office tools plus 38 daily calculators, text helpers, developer tools, and image/QR utilities—running directly in your browser.
                 </p>
 
-                <!-- Hero Search Bar -->
                 <div class="max-w-xl mx-auto relative mb-4">
                     <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input id="heroSearchInput" type="text" autocomplete="off" oninput="handleSearchInput(this.value)" placeholder="Search 39 tools: Merge, Split, OCR, PDF to Word, Excel, Compress..." class="w-full pl-11 pr-11 py-3.5 rounded-2xl glass-card text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 shadow-lg shadow-indigo-950/10" />
+                    <input id="heroSearchInput" type="text" autocomplete="off" oninput="handleSearchInput(this.value)" placeholder="Search Merge, Split, OCR, Word, Excel, Age, EMI, QR, JSON..." class="w-full pl-11 pr-11 py-3.5 rounded-2xl glass-card text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 shadow-lg shadow-indigo-950/10" />
                     <button type="button" id="heroClearSearchBtn" onclick="resetSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white" aria-label="Clear search">
                         <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
@@ -188,11 +187,15 @@
 
             <!-- Category Filter Pills -->
             <div id="categoryPills" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-6">
-                <button type="button" onclick="filterCategory('all')" data-cat="all" class="cat-pill px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950">All 39 Tools</button>
-                <button type="button" onclick="filterCategory('organize')" data-cat="organize" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Merge, Split &amp; Pages</button>
-                <button type="button" onclick="filterCategory('edit')" data-cat="edit" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Edit, Sign &amp; Security</button>
+                <button type="button" onclick="filterCategory('all')" data-cat="all" class="cat-pill px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950">All Tools</button>
+                <button type="button" onclick="filterCategory('organize')" data-cat="organize" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">PDF Pages</button>
+                <button type="button" onclick="filterCategory('edit')" data-cat="edit" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">PDF Edit &amp; Lock</button>
                 <button type="button" onclick="filterCategory('convert')" data-cat="convert" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Convert &amp; Compress</button>
-                <button type="button" onclick="filterCategory('ocr')" data-cat="ocr" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">OCR &amp; Text Tools</button>
+                <button type="button" onclick="filterCategory('ocr')" data-cat="ocr" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">OCR &amp; PDF Text</button>
+                <button type="button" onclick="filterCategory('calc')" data-cat="calc" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Calculators</button>
+                <button type="button" onclick="filterCategory('text')" data-cat="text" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Text Tools</button>
+                <button type="button" onclick="filterCategory('dev')" data-cat="dev" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Dev &amp; Data</button>
+                <button type="button" onclick="filterCategory('media')" data-cat="media" class="cat-pill px-4 py-2 rounded-xl text-xs font-bold glass-card text-slate-700 dark:text-slate-300">Image &amp; QR</button>
             </div>
 
             <!-- Ad Slot 1: Top Banner -->
@@ -202,13 +205,13 @@
                 <button type="button" onclick="toggleProMode()" class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">Go Ad-Free</button>
             </div>
 
-            <!-- Dynamic Grid for All 39 Tools -->
+            <!-- Dynamic Tools Grid -->
             <div id="toolsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 my-6"></div>
 
             <!-- Empty Search State -->
             <div id="noToolsFound" class="hidden text-center py-12 glass-card rounded-2xl">
                 <p class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-3">No matching tools found.</p>
-                <button type="button" onclick="resetSearch()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Show All 39 Tools</button>
+                <button type="button" onclick="resetSearch()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Show All Tools</button>
             </div>
 
             <!-- Ad Slot 2: Bottom Banner -->
@@ -223,7 +226,7 @@
     <!-- ==================== FOOTER ==================== -->
     <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 px-4 text-xs text-slate-500 dark:text-slate-400">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p>&copy; 2026 World Tool Box Pro. All browser-based PDF &amp; Office tools.</p>
+            <p>&copy; 2026 World Tool Box Pro. Browser-based PDF, Office &amp; Global Utility Suite.</p>
             <div class="flex items-center gap-4">
                 <button type="button" onclick="openInfoModal('privacy')" class="hover:text-emerald-400">Privacy Policy</button>
                 <button type="button" onclick="openInfoModal('terms')" class="hover:text-emerald-400">Terms</button>
@@ -263,9 +266,53 @@
             </div>
 
             <p id="pdfSuiteStatus" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-3 min-h-[18px]"></p>
+            <div id="pdfSuiteActionLinkWrap" class="hidden mb-3">
+                <a id="pdfSuiteTranslateLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold hover:bg-emerald-500/25">
+                    Open in Google Translate &#8599;
+                </a>
+            </div>
             <pre id="pdfSuiteOutputBox" class="hidden mb-4 p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] leading-relaxed max-h-52 overflow-y-auto whitespace-pre-wrap border border-slate-700"></pre>
 
             <button type="button" onclick="runPdfSuiteTool()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold transition-all">
+                Run Tool
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== UNIVERSAL UTILITY SUITE MODAL ==================== -->
+    <div id="utilSuiteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+        <div class="glass-card w-full max-w-2xl rounded-2xl p-5 sm:p-6 relative animate-fade-up my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-4 border-b border-slate-200/70 dark:border-slate-800 pb-3">
+                <div>
+                    <span id="utilSuiteBadge" class="inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 mb-1">UTILITY</span>
+                    <h3 id="utilSuiteTitle" class="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Utility Tool</h3>
+                    <p id="utilSuiteDesc" class="text-xs text-slate-600 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeUtilSuite()" class="w-9 h-9 shrink-0 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:text-rose-500" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="utilTextWrap" class="mb-4">
+                <label id="utilTextLabel" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" for="utilTextInput">Input:</label>
+                <textarea id="utilTextInput" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+
+            <div id="utilParamWrap" class="mb-4">
+                <label id="utilParamLabel" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" for="utilParamInput">Parameters / Options:</label>
+                <input id="utilParamInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-400" />
+            </div>
+
+            <div id="utilImageWrap" class="mb-4 hidden">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" for="utilImageInput">Select Image (JPG, PNG, WebP):</label>
+                <input id="utilImageInput" type="file" accept="image/*" onchange="handleUtilImageSelect(this.files)" class="block w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-indigo-600 file:text-white rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-1.5" />
+            </div>
+
+            <p id="utilSuiteStatus" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-3 min-h-[18px]"></p>
+            <pre id="utilSuiteOutput" class="hidden mb-4 p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] leading-relaxed max-h-56 overflow-y-auto whitespace-pre-wrap border border-slate-700"></pre>
+            <div id="utilQrPreview" class="hidden mb-4 p-4 rounded-xl bg-white flex items-center justify-center"></div>
+
+            <button type="button" onclick="runUtilSuiteTool()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold transition-all">
                 Run Tool
             </button>
         </div>
@@ -284,54 +331,100 @@
         </div>
     </div>
 
-    <!-- ==================== SCRIPT SECTION ==================== -->
+    <!-- ==================== COMPLETE APPLICATION SCRIPT ==================== -->
     <script>
         const ALL_TOOLS = [
-            { id: 'merge-pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-object-group', title: 'Merge PDF', desc: 'Combine multiple PDF files into one document.', accept: '.pdf,application/pdf', multiple: true, optLabel: 'Output file name (optional):', optPlaceholder: 'merged-document.pdf' },
-            { id: 'split-pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-scissors', title: 'Split PDF', desc: 'Separate selected pages into new PDF files.', accept: '.pdf,application/pdf', optLabel: 'Pages to extract (e.g., 1,2,4):', optPlaceholder: '1,2' },
-            { id: 'advanced-pdf-editor', cat: 'edit', badge: 'New', icon: 'fa-solid fa-pen-to-square', title: 'Advanced PDF Editor', desc: 'Add text, highlight areas and place images on selected PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Text/Note to place on pages:', optPlaceholder: 'Reviewed & Approved' },
-            { id: 'unlock-pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock-open', title: 'Unlock PDF (visual rebuild)', desc: 'Open a password-protected PDF you know the password for and rebuild its pages into a new PDF.', accept: '.pdf,application/pdf', optLabel: 'PDF password (if required):', optPlaceholder: 'Enter password' },
-            { id: 'rotate-pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-rotate-right', title: 'Rotate PDF', desc: 'Rotate every page or selected pages by 90, 180 or 270 degrees.', accept: '.pdf,application/pdf', optLabel: 'Rotation angle (90, 180, or 270):', optPlaceholder: '90' },
-            { id: 'add-watermark', cat: 'edit', badge: 'New', icon: 'fa-solid fa-font', title: 'Add Watermark', desc: 'Place a text watermark across PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Watermark text:', optPlaceholder: 'CONFIDENTIAL' },
-            { id: 'add-page-numbers', cat: 'organize', badge: 'New', icon: 'fa-solid fa-hashtag', title: 'Add Page Numbers', desc: 'Add page numbers to the bottom of PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Prefix (e.g., Page):', optPlaceholder: 'Page' },
-            { id: 'organize-pdf-pages', cat: 'organize', badge: 'New', icon: 'fa-solid fa-table-cells', title: 'Organize PDF Pages', desc: 'Reorder pages using a comma-separated page sequence.', accept: '.pdf,application/pdf', optLabel: 'New page sequence (e.g., 3,1,2):', optPlaceholder: '2,1' },
-            { id: 'delete-pdf-pages', cat: 'organize', badge: 'New', icon: 'fa-solid fa-minus', title: 'Delete PDF Pages', desc: 'Remove selected pages from a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Pages to remove (e.g., 2,4):', optPlaceholder: '2' },
-            { id: 'resave-pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-arrows-rotate', title: 'Re-save PDF', desc: 'Open and rebuild a readable PDF file; severely damaged files may not be recoverable.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'resaved-document.pdf' },
-            { id: 'pdf-metadata-cleaner', cat: 'edit', badge: 'New', icon: 'fa-solid fa-broom', title: 'PDF Metadata Cleaner', desc: 'Remove common document metadata such as title, author, subject and keywords.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'cleaned-metadata.pdf' },
-            { id: 'pdf-page-size-checker', cat: 'organize', badge: 'New', icon: 'fa-solid fa-ruler-combined', title: 'PDF Page Size Checker', desc: 'Check page count, dimensions and orientation for every page in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Note (optional):', optPlaceholder: 'Check all pages' },
-            { id: 'extract-pdf-text', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-paragraph', title: 'Extract PDF Text', desc: 'Extract selectable text from a PDF and download it as a TXT file.', accept: '.pdf,application/pdf', optLabel: 'Output TXT filename (optional):', optPlaceholder: 'extracted-text.txt' },
-            { id: 'pdf-to-markdown', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-file-code', title: 'PDF to Markdown', desc: 'Extract selectable PDF text into a simple Markdown document.', accept: '.pdf,application/pdf', optLabel: 'Markdown title (optional):', optPlaceholder: 'PDF Notes' },
-            { id: 'text-to-pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-lines', title: 'Text to PDF', desc: 'Turn typed or pasted text into a downloadable PDF document.', accept: '.txt,text/plain', showTextarea: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'text-document.pdf' },
-            { id: 'add-signature-to-pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-signature', title: 'Add Signature to PDF', desc: 'Place a typed name-style signature on every page or selected pages.', accept: '.pdf,application/pdf', optLabel: 'Your signature name:', optPlaceholder: 'Loknath Das' },
-            { id: 'crop-pdf-pages', cat: 'organize', badge: 'New', icon: 'fa-solid fa-crop', title: 'Crop PDF Pages', desc: 'Crop page margins by setting the visible area as a percentage.', accept: '.pdf,application/pdf', optLabel: 'Visible area % (50 to 100):', optPlaceholder: '85' },
-            { id: 'compare-pdf-text', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-code-compare', title: 'Compare PDF Text', desc: 'Compare selectable text in two PDF files and download a page-by-page report.', accept: '.pdf,application/pdf', showSecondFile: true, optLabel: 'Report filename (optional):', optPlaceholder: 'pdf-comparison-report.txt' },
-            { id: 'pdf-header-footer', cat: 'edit', badge: 'New', icon: 'fa-solid fa-heading', title: 'PDF Header & Footer', desc: 'Add a custom header and footer with page numbers to every PDF page.', accept: '.pdf,application/pdf', optLabel: 'Header text:', optPlaceholder: 'World Tool Box Pro' },
-            { id: 'pdf-booklet-maker', cat: 'organize', badge: 'New', icon: 'fa-solid fa-book-open', title: 'PDF Booklet Maker', desc: 'Arrange PDF pages into a two-up booklet layout for printing and folding.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'booklet-layout.pdf' },
-            { id: 'pdf-password-protect', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock', title: 'PDF Password Protect', desc: 'Encrypt a PDF with a strong AES-256 open password.', accept: '.pdf,application/pdf', optLabel: 'Password:', optPlaceholder: 'Enter password' },
-            { id: 'pdf-to-powerpoint', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-powerpoint', title: 'PDF to PowerPoint', desc: 'Convert PDF pages into image-backed PowerPoint slides (ZIP of PNG slides).', accept: '.pdf,application/pdf', optLabel: 'Slide ZIP filename (optional):', optPlaceholder: 'pdf-slides.zip' },
-            { id: 'pdf-form-filler', cat: 'edit', badge: 'New', icon: 'fa-solid fa-square-check', title: 'PDF Form Filler', desc: 'Fill interactive AcroForm text fields and download the completed PDF.', accept: '.pdf,application/pdf', optLabel: 'Field text to fill/stamp:', optPlaceholder: 'Completed' },
-            { id: 'advanced-ocr', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-eye', title: 'Advanced OCR', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
-            { id: 'pdf-redact', cat: 'edit', badge: 'New', icon: 'fa-solid fa-user-secret', title: 'PDF Redact', desc: 'Permanently cover selected page regions by rasterising pages and removing original text layers.', accept: '.pdf,application/pdf', optLabel: 'Redaction label (optional):', optPlaceholder: 'Redacted' },
-            { id: 'pdf-a-converter', cat: 'convert', badge: 'Needs server', icon: 'fa-solid fa-box-archive', title: 'PDF/A Converter', desc: 'Standards-compliant PDF/A conversion requires a trusted archival engine and validation service.', accept: '.pdf,application/pdf', optLabel: 'Standard (PDF/A-1b / PDF/A-2b):', optPlaceholder: 'PDF/A-2b' },
-            { id: 'pdf-key-points-summary', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-sparkles', title: 'PDF Key Points Summary', desc: 'Create an on-device extractive summary and key points from a text PDF.', accept: '.pdf,application/pdf', optLabel: 'Number of key points (default 6):', optPlaceholder: '6' },
-            { id: 'pdf-text-translator', cat: 'ocr', badge: 'Free workflow', icon: 'fa-solid fa-language', title: 'PDF Text Translator (Free)', desc: 'Extract PDF text on your device and use a free translation website without a paid API.', accept: '.pdf,application/pdf', optLabel: 'Target language (e.g., Bengali / Hindi):', optPlaceholder: 'Bengali' },
-            { id: 'compress-pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
-            { id: 'pdf-to-word', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-word', title: 'PDF to Word', desc: 'Convert a PDF document into an editable Word file.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
-            { id: 'word-to-pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', desc: 'Save Word documents in PDF format.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
-            { id: 'pdf-to-images', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
-            { id: 'pdf-to-excel', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Extract selectable PDF text into an editable Excel workbook.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
-            { id: 'ocr-text-extractor', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-magnifying-glass-chart', title: 'OCR Text Extractor', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
-            { id: 'excel-to-pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-table', title: 'Excel to PDF', desc: 'Convert an Excel workbook into a printable PDF document.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
-            { id: 'image-to-pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-image', title: 'Image to PDF', desc: 'Combine JPG or PNG images into a PDF.', accept: 'image/*', multiple: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'images-combined.pdf' },
-            { id: 'reverse-pdf-pages', cat: 'organize', badge: 'New', icon: 'fa-solid fa-arrow-rotate-left', title: 'Reverse PDF Pages', desc: 'Reverse the page order of a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'reversed-pages.pdf' },
-            { id: 'duplicate-pdf-pages', cat: 'organize', badge: 'New', icon: 'fa-solid fa-copy', title: 'Duplicate PDF Pages', desc: 'Copy selected pages one or more times in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Pages to duplicate (e.g., 1,2):', optPlaceholder: '1' },
-            { id: 'add-blank-pdf-page', cat: 'organize', badge: 'New', icon: 'fa-solid fa-file-circle-plus', title: 'Add Blank PDF Page', desc: 'Append a blank page matching the document page size.', accept: '.pdf,application/pdf', optLabel: 'Number of blank pages (default 1):', optPlaceholder: '1' }
+            // 39 PDF & Document Tools
+            { id: 'merge-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-object-group', title: 'Merge PDF', desc: 'Combine multiple PDF files into one document.', accept: '.pdf,application/pdf', multiple: true, optLabel: 'Output file name (optional):', optPlaceholder: 'merged-document.pdf' },
+            { id: 'split-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-scissors', title: 'Split PDF', desc: 'Separate selected pages into new PDF files.', accept: '.pdf,application/pdf', optLabel: 'Pages to extract (e.g., 1,2,4):', optPlaceholder: '1,2' },
+            { id: 'advanced-pdf-editor', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-pen-to-square', title: 'Advanced PDF Editor', desc: 'Add text, highlight areas and place images on selected PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Text/Note to place on pages:', optPlaceholder: 'Reviewed & Approved' },
+            { id: 'unlock-pdf', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock-open', title: 'Unlock PDF (visual rebuild)', desc: 'Open a password-protected PDF you know the password for and rebuild its pages into a new PDF.', accept: '.pdf,application/pdf', optLabel: 'PDF password (if required):', optPlaceholder: 'Enter password' },
+            { id: 'rotate-pdf', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-rotate-right', title: 'Rotate PDF', desc: 'Rotate every page or selected pages by 90, 180 or 270 degrees.', accept: '.pdf,application/pdf', optLabel: 'Rotation angle (90, 180, or 270):', optPlaceholder: '90' },
+            { id: 'add-watermark', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-font', title: 'Add Watermark', desc: 'Place a text watermark across PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Watermark text:', optPlaceholder: 'CONFIDENTIAL' },
+            { id: 'add-page-numbers', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-hashtag', title: 'Add Page Numbers', desc: 'Add page numbers to the bottom of PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Prefix (e.g., Page):', optPlaceholder: 'Page' },
+            { id: 'organize-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-table-cells', title: 'Organize PDF Pages', desc: 'Reorder pages using a comma-separated page sequence.', accept: '.pdf,application/pdf', optLabel: 'New page sequence (e.g., 3,1,2):', optPlaceholder: '2,1' },
+            { id: 'delete-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-minus', title: 'Delete PDF Pages', desc: 'Remove selected pages from a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Pages to remove (e.g., 2,4):', optPlaceholder: '2' },
+            { id: 'resave-pdf', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-arrows-rotate', title: 'Re-save PDF', desc: 'Open and rebuild a readable PDF file; severely damaged files may not be recoverable.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'resaved-document.pdf' },
+            { id: 'pdf-metadata-cleaner', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-broom', title: 'PDF Metadata Cleaner', desc: 'Remove common document metadata such as title, author, subject and keywords.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'cleaned-metadata.pdf' },
+            { id: 'pdf-page-size-checker', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-ruler-combined', title: 'PDF Page Size Checker', desc: 'Check page count, dimensions and orientation for every page in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Note (optional):', optPlaceholder: 'Check all pages' },
+            { id: 'extract-pdf-text', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-paragraph', title: 'Extract PDF Text', desc: 'Extract selectable text from a PDF and download it as a TXT file.', accept: '.pdf,application/pdf', optLabel: 'Output TXT filename (optional):', optPlaceholder: 'extracted-text.txt' },
+            { id: 'pdf-to-markdown', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-file-code', title: 'PDF to Markdown', desc: 'Extract selectable PDF text into a simple Markdown document.', accept: '.pdf,application/pdf', optLabel: 'Markdown title (optional):', optPlaceholder: 'PDF Notes' },
+            { id: 'text-to-pdf', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-lines', title: 'Text to PDF', desc: 'Turn typed or pasted text into a downloadable PDF document.', accept: '.txt,text/plain', showTextarea: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'text-document.pdf' },
+            { id: 'add-signature-to-pdf', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-signature', title: 'Add Signature to PDF', desc: 'Place a typed name-style signature on every page or selected pages.', accept: '.pdf,application/pdf', optLabel: 'Your signature name:', optPlaceholder: 'Loknath Das' },
+            { id: 'crop-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-crop', title: 'Crop PDF Pages', desc: 'Crop page margins by setting the visible area as a percentage.', accept: '.pdf,application/pdf', optLabel: 'Visible area % (50 to 100):', optPlaceholder: '85' },
+            { id: 'compare-pdf-text', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-code-compare', title: 'Compare PDF Text', desc: 'Compare selectable text in two PDF files and download a page-by-page report.', accept: '.pdf,application/pdf', showSecondFile: true, optLabel: 'Report filename (optional):', optPlaceholder: 'pdf-comparison-report.txt' },
+            { id: 'pdf-header-footer', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-heading', title: 'PDF Header & Footer', desc: 'Add a custom header and footer with page numbers to every PDF page.', accept: '.pdf,application/pdf', optLabel: 'Header text:', optPlaceholder: 'World Tool Box Pro' },
+            { id: 'pdf-booklet-maker', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-book-open', title: 'PDF Booklet Maker', desc: 'Arrange PDF pages into a two-up booklet layout for printing and folding.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'booklet-layout.pdf' },
+            { id: 'pdf-password-protect', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock', title: 'PDF Password Protect', desc: 'Encrypt a PDF with a strong AES-256 open password.', accept: '.pdf,application/pdf', optLabel: 'Password:', optPlaceholder: 'Enter password' },
+            { id: 'pdf-to-powerpoint', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-powerpoint', title: 'PDF to PowerPoint', desc: 'Convert PDF pages into image-backed PowerPoint slides (ZIP of PNG slides).', accept: '.pdf,application/pdf', optLabel: 'Slide ZIP filename (optional):', optPlaceholder: 'pdf-slides.zip' },
+            { id: 'pdf-form-filler', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-square-check', title: 'PDF Form Filler', desc: 'Fill interactive AcroForm text fields and download the completed PDF.', accept: '.pdf,application/pdf', optLabel: 'Field text to fill/stamp:', optPlaceholder: 'Completed' },
+            { id: 'advanced-ocr', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-eye', title: 'Advanced OCR', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
+            { id: 'pdf-redact', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-user-secret', title: 'PDF Redact', desc: 'Permanently cover selected page regions by rasterising pages and removing original text layers.', accept: '.pdf,application/pdf', optLabel: 'Redaction quality (0.4 to 0.9):', optPlaceholder: '0.75' },
+            { id: 'pdf-a-converter', kind: 'pdf', cat: 'convert', badge: 'Needs server', icon: 'fa-solid fa-box-archive', title: 'PDF/A Converter', desc: 'Standards-compliant PDF/A conversion requires a trusted archival engine and validation service.', accept: '.pdf,application/pdf', optLabel: 'Standard (PDF/A-1b / PDF/A-2b):', optPlaceholder: 'PDF/A-2b' },
+            { id: 'pdf-key-points-summary', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-sparkles', title: 'PDF Key Points Summary', desc: 'Create an on-device extractive summary and key points from a text PDF.', accept: '.pdf,application/pdf', optLabel: 'Number of key points (default 6):', optPlaceholder: '6' },
+            { id: 'pdf-text-translator', kind: 'pdf', cat: 'ocr', badge: 'Free workflow', icon: 'fa-solid fa-language', title: 'PDF Text Translator (Free)', desc: 'Extract PDF text on your device and open in free Google Translate without a paid API.', accept: '.pdf,application/pdf', optLabel: 'Target language (bn, hi, or en):', optPlaceholder: 'bn' },
+            { id: 'compress-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
+            { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-word', title: 'PDF to Word', desc: 'Convert a PDF document into an editable Word file.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
+            { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', desc: 'Save Word documents in PDF format.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
+            { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
+            { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Extract selectable PDF text into an editable Excel workbook.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
+            { id: 'ocr-text-extractor', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-magnifying-glass-chart', title: 'OCR Text Extractor', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
+            { id: 'excel-to-pdf', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-table', title: 'Excel to PDF', desc: 'Convert an Excel workbook into a printable PDF document.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
+            { id: 'image-to-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-image', title: 'Image to PDF', desc: 'Combine JPG or PNG images into a PDF.', accept: 'image/*', multiple: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'images-combined.pdf' },
+            { id: 'reverse-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-arrow-rotate-left', title: 'Reverse PDF Pages', desc: 'Reverse the page order of a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'reversed-pages.pdf' },
+            { id: 'duplicate-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-copy', title: 'Duplicate PDF Pages', desc: 'Copy selected pages one or more times in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Pages to duplicate (e.g., 1,2):', optPlaceholder: '1' },
+            { id: 'add-blank-pdf-page', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-file-circle-plus', title: 'Add Blank PDF Page', desc: 'Append a blank page matching the document page size.', accept: '.pdf,application/pdf', optLabel: 'Number of blank pages (default 1):', optPlaceholder: '1' },
+
+            // 38 Calculator, Text, Dev & Media Tools
+            { id: 'age-calculator', kind: 'util', cat: 'calc', badge: 'Calc', icon: 'fa-solid fa-cake-candles', title: 'Age Calculator', desc: 'Calculate your exact age in years, months and days.', showText: false, paramLabel: 'Birth Date (YYYY-MM-DD):', paramPlaceholder: '1998-02-24' },
+            { id: 'emi-calculator', kind: 'util', cat: 'calc', badge: 'Calc', icon: 'fa-solid fa-indian-rupee-sign', title: 'EMI Calculator', desc: 'Estimate monthly loan payments and total interest.', showText: false, paramLabel: 'Principal, Rate %, Months:', paramPlaceholder: '100000, 10, 24' },
+            { id: 'gst-calculator', kind: 'util', cat: 'calc', badge: 'Calc', icon: 'fa-solid fa-percent', title: 'GST Calculator', desc: 'Calculate GST amount and total price in seconds.', showText: false, paramLabel: 'Amount, GST %:', paramPlaceholder: '5000, 3' },
+            { id: 'percentage-calculator', kind: 'util', cat: 'calc', badge: 'Calc', icon: 'fa-solid fa-calculator', title: 'Percentage Calculator', desc: 'Calculate what percentage one number is of another.', showText: false, paramLabel: 'Part, Total:', paramPlaceholder: '45, 200' },
+            { id: 'unit-converter', kind: 'util', cat: 'calc', badge: 'Calc', icon: 'fa-solid fa-right-left', title: 'Unit Converter', desc: 'Convert common length, weight and temperature units.', showText: false, paramLabel: 'Value, From->To (km->m, kg->g, c->f):', paramPlaceholder: '10, km->m' },
+            { id: 'random-number-generator', kind: 'util', cat: 'calc', badge: 'New', icon: 'fa-solid fa-dice', title: 'Random Number Generator', desc: 'Generate random integers within a range.', showText: false, paramLabel: 'Min, Max, Count:', paramPlaceholder: '1, 100, 5' },
+
+            { id: 'word-counter', kind: 'util', cat: 'text', badge: 'Text', icon: 'fa-solid fa-file-word', title: 'Word Counter', desc: 'Count words, characters, sentences and reading time.', textLabel: 'Paste or type text:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'text-case-converter', kind: 'util', cat: 'text', badge: 'Text', icon: 'fa-solid fa-font', title: 'Text Case Converter', desc: 'Change text to upper, lower, title or sentence case.', textLabel: 'Text to convert:', paramLabel: 'Mode (upper, lower, title, sentence):', paramPlaceholder: 'title' },
+            { id: 'url-slug-generator', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-link', title: 'URL Slug Generator', desc: 'Turn titles into clean, shareable URL slugs.', textLabel: 'Title text:', paramLabel: 'Separator (default -):', paramPlaceholder: '-' },
+            { id: 'duplicate-line-remover', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-bars', title: 'Duplicate Line Remover', desc: 'Remove repeated lines while preserving the original order.', textLabel: 'Lines of text:', paramLabel: 'Case-sensitive? (yes/no):', paramPlaceholder: 'no' },
+            { id: 'whitespace-cleaner', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-left-right', title: 'Whitespace Cleaner', desc: 'Trim lines and normalize extra spaces and blank lines.', textLabel: 'Messy text:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'sort-lines', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-up-down', title: 'Sort Lines', desc: 'Sort text lines alphabetically, A to Z or Z to A.', textLabel: 'Lines to sort:', paramLabel: 'Order (asc or desc):', paramPlaceholder: 'asc' },
+            { id: 'reverse-text', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-right-left', title: 'Reverse Text', desc: 'Reverse characters or reverse the order of lines.', textLabel: 'Text to reverse:', paramLabel: 'Mode (chars or lines):', paramPlaceholder: 'chars' },
+            { id: 'remove-blank-lines', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-align-justify', title: 'Remove Blank Lines', desc: 'Remove empty lines from pasted text in one click.', textLabel: 'Text with blank lines:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'find-replace-text', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-magnifying-glass', title: 'Find & Replace Text', desc: 'Replace matching text or phrases throughout your content.', textLabel: 'Source text:', paramLabel: 'Find -> Replace:', paramPlaceholder: 'old->new' },
+            { id: 'palindrome-checker', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-left-right', title: 'Palindrome Checker', desc: 'Check whether a word or phrase reads the same backwards.', textLabel: 'Word or phrase:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'character-frequency', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-chart-simple', title: 'Character Frequency', desc: 'Count how often each character appears in your text.', textLabel: 'Input text:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'markdown-to-plain-text', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-file-lines', title: 'Markdown to Plain Text', desc: 'Remove common Markdown formatting from text.', textLabel: 'Markdown text:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'word-frequency-counter', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-chart-bar', title: 'Word Frequency Counter', desc: 'Count and rank the most-used words in a text.', textLabel: 'Input text:', paramLabel: 'Top N words (default 15):', paramPlaceholder: '15' },
+            { id: 'duplicate-word-remover', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-wave-square', title: 'Duplicate Word Remover', desc: 'Remove repeated words while keeping the first occurrence.', textLabel: 'Text with repeated words:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'text-trimmer', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-arrow-left-long', title: 'Text Trimmer', desc: 'Remove leading and trailing spaces from each line.', textLabel: 'Lines to trim:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'line-statistics', kind: 'util', cat: 'text', badge: 'New', icon: 'fa-solid fa-table-list', title: 'Line Statistics', desc: 'Count lines, non-empty lines and longest line length.', textLabel: 'Input lines:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+
+            { id: 'json-validator', kind: 'util', cat: 'dev', badge: 'JSON', icon: 'fa-solid fa-check', title: 'Validator', desc: 'Format, validate and copy JSON data with readable indentation.', textLabel: 'Paste JSON:', paramLabel: 'Indent spaces (default 2):', paramPlaceholder: '2' },
+            { id: 'url-encoder-decoder', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-percent', title: 'URL Encoder & Decoder', desc: 'Encode or decode URL text safely in your browser.', textLabel: 'URL or text:', paramLabel: 'Mode (encode or decode):', paramPlaceholder: 'encode' },
+            { id: 'base64-encoder-decoder', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-code', title: 'Base64 Encoder & Decoder', desc: 'Encode text to Base64 or decode Base64 back to text.', textLabel: 'Text or Base64:', paramLabel: 'Mode (encode or decode):', paramPlaceholder: 'encode' },
+            { id: 'add-line-numbers', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-hashtag', title: 'Add Line Numbers', desc: 'Add sequential line numbers to text and code snippets.', textLabel: 'Code or text:', paramLabel: 'Start number (default 1):', paramPlaceholder: '1' },
+            { id: 'html-escape-unescape', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-code', title: 'HTML Escape / Unescape', desc: 'Convert special characters to HTML entities or back.', textLabel: 'HTML or escaped text:', paramLabel: 'Mode (escape or unescape):', paramPlaceholder: 'escape' },
+            { id: 'text-to-binary', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-binary', title: 'Text to Binary', desc: 'Convert text into binary bytes or decode binary back to text.', textLabel: 'Text or binary:', paramLabel: 'Mode (encode or decode):', paramPlaceholder: 'encode' },
+            { id: 'text-to-hex', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-hashtag', title: 'Text to Hex', desc: 'Encode text as hexadecimal or decode hex to text.', textLabel: 'Text or hex:', paramLabel: 'Mode (encode or decode):', paramPlaceholder: 'encode' },
+            { id: 'csv-to-json', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-arrow-right', title: 'CSV to JSON', desc: 'Convert simple comma-separated data into JSON objects.', textLabel: 'CSV content:', paramLabel: 'Delimiter (default ,):', paramPlaceholder: ',' },
+            { id: 'email-format-checker', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-envelope', title: 'Email Format Checker', desc: 'Check text for a basic email address format.', textLabel: 'Email(s) to check:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'html-tag-remover', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-font', title: 'HTML Tag Remover', desc: 'Strip HTML tags and retrieve readable text content.', textLabel: 'HTML markup:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'json-minifier', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-brackets-curly', title: 'JSON Minifier', desc: 'Validate JSON and remove unnecessary whitespace.', textLabel: 'JSON to minify:', paramLabel: 'Note (optional):', paramPlaceholder: '' },
+            { id: 'regex-tester', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-asterisk', title: 'Regex Tester', desc: 'Test a regular expression against sample text and list matches.', textLabel: 'Sample text:', paramLabel: 'Pattern, Flags:', paramPlaceholder: '\\d+, g' },
+            { id: 'secure-password-generator', kind: 'util', cat: 'dev', badge: 'New', icon: 'fa-solid fa-key', title: 'Secure Password Generator', desc: "Generate a random password using your browser's secure random source.", showText: false, paramLabel: 'Length (8 to 64, default 16):', paramPlaceholder: '16' },
+
+            { id: 'image-compressor', kind: 'util', cat: 'media', badge: 'On this site', icon: 'fa-solid fa-images', title: 'Image Compressor', desc: 'Shrink JPG, PNG and WebP images in your browser.', showText: false, showImage: true, paramLabel: 'Quality (0.2 to 0.95, default 0.7):', paramPlaceholder: '0.7' },
+            { id: 'image-resize', kind: 'util', cat: 'media', badge: 'Media', icon: 'fa-solid fa-up-right-and-down-left-from-center', title: 'Image Resize', desc: 'Resize an image to a maximum width while preserving its proportions.', showText: false, showImage: true, paramLabel: 'Max width in px (default 800):', paramPlaceholder: '800' },
+            { id: 'qr-code-maker', kind: 'util', cat: 'media', badge: 'Media', icon: 'fa-solid fa-qrcode', title: 'QR Code Maker', desc: 'Create a QR code for a link, text or contact detail.', textLabel: 'URL, text, or contact detail:', paramLabel: 'Size in px (default 220):', paramPlaceholder: '220' }
         ];
 
         let currentCategory = 'all';
         let currentQuery = '';
-        let activeToolObj = null;
-        let activeSuiteFiles = [];
+        let activePdfTool = null;
+        let activePdfFiles = [];
+        let activeUtilTool = null;
+        let selectedUtilImageFile = null;
 
         function renderToolsGrid() {
             const container = document.getElementById('toolsGridContainer');
@@ -340,7 +433,7 @@
 
             const filtered = ALL_TOOLS.filter((t) => {
                 const matchCat = currentCategory === 'all' || t.cat === currentCategory;
-                const matchText = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+                const matchText = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q);
                 return matchCat && matchText;
             });
 
@@ -357,6 +450,7 @@
                     : t.badge === 'Popular'
                         ? 'bg-amber-500/20 text-amber-400'
                         : 'bg-emerald-500/15 text-emerald-400';
+                const clickHandler = t.kind === 'util' ? `openUtilSuite('${t.id}')` : `openPdfSuite('${t.id}')`;
 
                 return `
                     <div class="tool-card glass-card rounded-2xl p-5 flex flex-col justify-between">
@@ -370,7 +464,7 @@
                             <h3 class="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-1">${t.title}</h3>
                             <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${t.desc}</p>
                         </div>
-                        <button type="button" onclick="openPdfSuite('${t.id}')" class="mt-4 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs font-extrabold transition-all">
+                        <button type="button" onclick="${clickHandler}" class="mt-4 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs font-extrabold transition-all">
                             Use tool &#8599;
                         </button>
                     </div>
@@ -419,16 +513,16 @@
             const bodyEl = document.getElementById('infoModalBody');
             if (type === 'privacy') {
                 titleEl.textContent = 'Privacy Policy';
-                bodyEl.textContent = 'World Tool Box Pro processes PDF, Word, Excel, and image files directly inside your browser. Files are not uploaded to external storage servers.';
+                bodyEl.textContent = 'World Tool Box Pro processes files and calculations directly in your browser without uploading your documents to external storage servers.';
             } else if (type === 'terms') {
                 titleEl.textContent = 'Terms of Use';
-                bodyEl.textContent = 'Use these utilities responsibly on documents you own or have permission to edit. Always keep backup copies of important PDFs.';
+                bodyEl.textContent = 'Use these tools responsibly on files you own or have permission to process, and keep backups of important documents.';
             } else if (type === 'contact') {
                 titleEl.textContent = 'Contact & Support';
-                bodyEl.textContent = 'For feedback or tool requests on World Tool Box Pro, reach out via our official portal.';
+                bodyEl.textContent = 'World Tool Box Pro utility suite — browser-based PDF, Office, text, calculator, and media tools.';
             } else {
-                titleEl.textContent = 'Member Portal';
-                bodyEl.textContent = 'All 39 browser-based tools are unlocked for immediate use on your device.';
+                titleEl.textContent = 'Member Access';
+                bodyEl.textContent = 'All browser-based PDF and utility tools are ready to use directly in your browser.';
             }
             const modal = document.getElementById('infoModal');
             modal.classList.remove('hidden');
@@ -441,10 +535,11 @@
             modal.classList.remove('flex');
         }
 
+        /* ==================== PDF SUITE FUNCTIONS ==================== */
         function openPdfSuite(toolId) {
             const cfg = ALL_TOOLS.find((item) => item.id === toolId) || ALL_TOOLS[0];
-            activeToolObj = cfg;
-            activeSuiteFiles = [];
+            activePdfTool = cfg;
+            activePdfFiles = [];
 
             document.getElementById('pdfSuiteTitle').textContent = cfg.title;
             document.getElementById('pdfSuiteBadge').textContent = cfg.badge;
@@ -465,6 +560,7 @@
             area.value = '';
 
             document.getElementById('pdfSuiteStatus').textContent = '';
+            document.getElementById('pdfSuiteActionLinkWrap').classList.add('hidden');
             const outBox = document.getElementById('pdfSuiteOutputBox');
             outBox.textContent = '';
             outBox.classList.add('hidden');
@@ -481,9 +577,9 @@
         }
 
         function handlePdfSuiteFileChange(fileList) {
-            activeSuiteFiles = Array.from(fileList || []);
-            document.getElementById('pdfSuiteStatus').textContent = activeSuiteFiles.length
-                ? `${activeSuiteFiles.length} file(s) selected.`
+            activePdfFiles = Array.from(fileList || []);
+            document.getElementById('pdfSuiteStatus').textContent = activePdfFiles.length
+                ? `${activePdfFiles.length} file(s) selected.`
                 : '';
         }
 
@@ -560,38 +656,32 @@
         }
 
         async function runPdfSuiteTool() {
-            if (!activeToolObj) return;
-            const key = activeToolObj.id;
+            if (!activePdfTool) return;
+            const key = activePdfTool.id;
             const optVal = document.getElementById('pdfSuiteOptionInput').value.trim();
             const areaVal = document.getElementById('pdfSuiteTextareaInput').value.trim();
+            document.getElementById('pdfSuiteActionLinkWrap').classList.add('hidden');
 
             if (key === 'pdf-a-converter') {
-                setSuiteStatus('PDF/A archival conversion requires a server-side validation service.', true);
-                showSuiteOutput('Standards-compliant PDF/A (ISO 19005) archival validation requires a server-side validation engine. All other 38 tools run directly in your browser.');
+                setSuiteStatus('PDF/A archival validation requires a server-side archival engine.', true);
+                showSuiteOutput('Standards-compliant PDF/A (ISO 19005) verification requires a server-side validation engine. All other tools process directly in your browser.');
                 return;
             }
 
             if (key === 'text-to-pdf') {
-                let rawText = areaVal || (activeSuiteFiles[0] ? await activeSuiteFiles[0].text() : '');
-                if (!rawText) {
-                    setSuiteStatus('Please enter text or choose a TXT file.', true);
-                    return;
-                }
+                let rawText = areaVal || (activePdfFiles[0] ? await activePdfFiles[0].text() : '');
+                if (!rawText) { setSuiteStatus('Please enter text or select a TXT file.', true); return; }
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ unit: 'pt', format: 'a4' });
                 const lines = doc.splitTextToSize(rawText, 515);
                 let y = 50;
-                for (const line of lines) {
-                    if (y > 780) { doc.addPage(); y = 50; }
-                    doc.text(line, 40, y);
-                    y += 18;
-                }
+                for (const line of lines) { if (y > 780) { doc.addPage(); y = 50; } doc.text(line, 40, y); y += 18; }
                 doc.save(optVal || 'text-document.pdf');
                 setSuiteStatus('PDF created and downloaded!', false);
                 return;
             }
 
-            if (!activeSuiteFiles.length) {
+            if (!activePdfFiles.length) {
                 setSuiteStatus('Please select a file first.', true);
                 return;
             }
@@ -602,22 +692,18 @@
                 setSuiteStatus('Processing on your device...', false);
 
                 if (key === 'merge-pdf') {
-                    if (activeSuiteFiles.length < 2) {
-                        setSuiteStatus('Please select at least 2 PDF files.', true);
-                        return;
-                    }
+                    if (activePdfFiles.length < 2) { setSuiteStatus('Please select at least 2 PDF files.', true); return; }
                     const merged = await PDFDocument.create();
-                    for (const f of activeSuiteFiles) {
+                    for (const f of activePdfFiles) {
                         const src = await PDFDocument.load(await f.arrayBuffer());
-                        const copied = await merged.copyPages(src, src.getPageIndices());
-                        copied.forEach((p) => merged.addPage(p));
+                        (await merged.copyPages(src, src.getPageIndices())).forEach((p) => merged.addPage(p));
                     }
                     downloadBlobFile(new Blob([await merged.save()], { type: 'application/pdf' }), optVal || 'merged-document.pdf');
                     setSuiteStatus('Merged PDF downloaded!', false);
                     return;
                 }
 
-                const primaryBuf = await activeSuiteFiles[0].arrayBuffer();
+                const primaryBuf = await activePdfFiles[0].arrayBuffer();
 
                 if (key === 'split-pdf') {
                     const src = await PDFDocument.load(primaryBuf);
@@ -651,8 +737,7 @@
                 if (key === 'add-blank-pdf-page') {
                     const pdfDoc = await PDFDocument.load(primaryBuf);
                     const count = Math.min(20, Math.max(1, Number(optVal) || 1));
-                    const lastPage = pdfDoc.getPage(pdfDoc.getPageCount() - 1);
-                    const { width, height } = lastPage.getSize();
+                    const { width, height } = pdfDoc.getPage(pdfDoc.getPageCount() - 1).getSize();
                     for (let i = 0; i < count; i++) pdfDoc.addPage([width, height]);
                     downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), 'with-blank-page.pdf');
                     setSuiteStatus(`Added ${count} blank page(s)!`, false);
@@ -805,31 +890,47 @@
 
                 if (['extract-pdf-text', 'pdf-to-markdown', 'pdf-key-points-summary', 'pdf-text-translator'].includes(key)) {
                     const pages = await extractPdfSelectableText(primaryBuf);
+                    const combinedRaw = pages.map((p) => p.text).join('\n').trim();
+
+                    if (!combinedRaw) {
+                        setSuiteStatus('No selectable text found in this PDF. Try OCR Text Extractor first for scanned PDFs.', true);
+                        return;
+                    }
+
                     if (key === 'extract-pdf-text') {
                         const fullTxt = pages.map((p) => `--- Page ${p.page} ---\n${p.text}`).join('\n\n');
                         downloadBlobFile(new Blob([fullTxt], { type: 'text/plain;charset=utf-8' }), optVal || 'extracted-text.txt');
-                        showSuiteOutput(fullTxt.slice(0, 1200));
+                        showSuiteOutput(fullTxt.slice(0, 1500));
                         setSuiteStatus('Extracted TXT downloaded!', false);
                         return;
                     }
                     if (key === 'pdf-to-markdown') {
                         const md = `# ${optVal || 'PDF Notes'}\n\n` + pages.map((p) => `## Page ${p.page}\n\n${p.text}`).join('\n\n');
                         downloadBlobFile(new Blob([md], { type: 'text/markdown;charset=utf-8' }), 'document.md');
-                        showSuiteOutput(md.slice(0, 1200));
+                        showSuiteOutput(md.slice(0, 1500));
                         setSuiteStatus('Markdown downloaded!', false);
                         return;
                     }
                     if (key === 'pdf-key-points-summary') {
                         const count = Math.min(15, Math.max(3, Number(optVal) || 6));
-                        const sentences = pages.map((p) => p.text).join(' ').split(/(?<=[।.!?])\s+/).filter((s) => s.trim().length > 20);
+                        const sentences = combinedRaw.split(/(?<=[।.!?])\s+/).filter((s) => s.trim().length > 20);
                         const points = sentences.slice(0, count).map((s, i) => `${i + 1}. ${s.trim()}`);
-                        showSuiteOutput(points.length ? points.join('\n') : 'No selectable text found.');
+                        showSuiteOutput(points.length ? points.join('\n') : combinedRaw.slice(0, 1200));
                         setSuiteStatus('Key points generated!', false);
                         return;
                     }
-                    const combined = pages.map((p) => `Page ${p.page}: ${p.text}`).join('\n\n').slice(0, 3500);
-                    showSuiteOutput(`Ready for free translation (${optVal || 'Bengali'}):\n\n${combined}`);
-                    setSuiteStatus('Text extracted for free translation!', false);
+                    const langRaw = (optVal || 'bn').toLowerCase();
+                    const tl = langRaw.startsWith('hi') ? 'hi' : langRaw.startsWith('en') ? 'en' : 'bn';
+                    const sample = combinedRaw.slice(0, 1200);
+                    const trUrl = `https://translate.google.com/?sl=auto&tl=${tl}&text=${encodeURIComponent(sample)}&op=translate`;
+                    const linkEl = document.getElementById('pdfSuiteTranslateLink');
+                    linkEl.href = trUrl;
+                    document.getElementById('pdfSuiteActionLinkWrap').classList.remove('hidden');
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(combinedRaw).catch(() => {});
+                    }
+                    showSuiteOutput(`Extracted Text (${pages.length} page(s)) — copied to clipboard:\n\n${combinedRaw.slice(0, 2200)}`);
+                    setSuiteStatus(`Text ready for ${tl.toUpperCase()} translation! Click button above to open Google Translate.`, false);
                     return;
                 }
 
@@ -932,13 +1033,13 @@
                     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
                     const pw = doc.internal.pageSize.getWidth();
                     const ph = doc.internal.pageSize.getHeight();
-                    for (let i = 0; i < activeSuiteFiles.length; i++) {
+                    for (let i = 0; i < activePdfFiles.length; i++) {
                         if (i > 0) doc.addPage();
-                        const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(activeSuiteFiles[i]); });
+                        const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(activePdfFiles[i]); });
                         const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = dataUrl; });
                         const ratio = Math.min((pw - 20) / img.width, (ph - 20) / img.height);
                         const w = img.width * ratio, h = img.height * ratio;
-                        doc.addImage(dataUrl, activeSuiteFiles[i].type.includes('png') ? 'PNG' : 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
+                        doc.addImage(dataUrl, activePdfFiles[i].type.includes('png') ? 'PNG' : 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
                     }
                     doc.save(optVal || 'images-combined.pdf');
                     setSuiteStatus('Images converted to PDF!', false);
@@ -948,8 +1049,8 @@
                 if (key === 'ocr-text-extractor' || key === 'advanced-ocr') {
                     const lang = ['eng', 'ben', 'hin'].includes(optVal.toLowerCase()) ? optVal.toLowerCase() : 'eng';
                     const Tesseract = await ensureTesseractLoaded();
-                    let target = activeSuiteFiles[0];
-                    if (activeSuiteFiles[0].type === 'application/pdf') {
+                    let target = activePdfFiles[0];
+                    if (activePdfFiles[0].type === 'application/pdf') {
                         target = (await renderPdfPagesToCanvases(primaryBuf, 1.5))[0];
                     }
                     setSuiteStatus(`Running OCR (${lang})...`, false);
@@ -959,6 +1060,457 @@
                 }
             } catch (err) {
                 setSuiteStatus(err && err.message ? err.message : 'Error processing file.', true);
+            }
+        }
+
+        /* ==================== UTILITY SUITE FUNCTIONS ==================== */
+        function openUtilSuite(toolId) {
+            const cfg = ALL_TOOLS.find((t) => t.id === toolId && t.kind === 'util');
+            if (!cfg) return;
+            activeUtilTool = cfg;
+            selectedUtilImageFile = null;
+
+            document.getElementById('utilSuiteTitle').textContent = cfg.title;
+            document.getElementById('utilSuiteBadge').textContent = cfg.badge;
+            document.getElementById('utilSuiteDesc').textContent = cfg.desc;
+
+            const showText = cfg.showText !== false;
+            document.getElementById('utilTextWrap').classList.toggle('hidden', !showText);
+            document.getElementById('utilTextLabel').textContent = cfg.textLabel || 'Input:';
+            document.getElementById('utilTextInput').value = '';
+
+            document.getElementById('utilParamLabel').textContent = cfg.paramLabel || 'Options:';
+            const pInp = document.getElementById('utilParamInput');
+            pInp.placeholder = cfg.paramPlaceholder || '';
+            pInp.value = '';
+
+            document.getElementById('utilImageWrap').classList.toggle('hidden', !cfg.showImage);
+            document.getElementById('utilImageInput').value = '';
+
+            document.getElementById('utilSuiteStatus').textContent = '';
+            const outEl = document.getElementById('utilSuiteOutput');
+            outEl.textContent = '';
+            outEl.classList.add('hidden');
+
+            const qrBox = document.getElementById('utilQrPreview');
+            qrBox.innerHTML = '';
+            qrBox.classList.add('hidden');
+
+            const modal = document.getElementById('utilSuiteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeUtilSuite() {
+            const modal = document.getElementById('utilSuiteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleUtilImageSelect(files) {
+            selectedUtilImageFile = (files && files[0]) || null;
+        }
+
+        function setUtilStatus(msg, isErr) {
+            const el = document.getElementById('utilSuiteStatus');
+            el.textContent = msg;
+            el.className = `text-xs font-semibold mb-3 min-h-[18px] ${isErr ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
+        }
+
+        function showUtilResult(txt) {
+            const el = document.getElementById('utilSuiteOutput');
+            el.textContent = txt;
+            el.classList.remove('hidden');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).catch(() => {});
+            }
+        }
+
+        async function runUtilSuiteTool() {
+            if (!activeUtilTool) return;
+            const id = activeUtilTool.id;
+            const txt = document.getElementById('utilTextInput').value;
+            const param = document.getElementById('utilParamInput').value.trim();
+
+            try {
+                if (id === 'age-calculator') {
+                    const birth = new Date(param || '1998-02-24');
+                    if (Number.isNaN(birth.getTime())) { setUtilStatus('Enter a valid date (YYYY-MM-DD).', true); return; }
+                    const now = new Date();
+                    let y = now.getFullYear() - birth.getFullYear();
+                    let m = now.getMonth() - birth.getMonth();
+                    let d = now.getDate() - birth.getDate();
+                    if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+                    if (m < 0) { y--; m += 12; }
+                    showUtilResult(`Exact Age: ${y} years, ${m} months, ${d} days`);
+                    setUtilStatus('Calculated!', false);
+                    return;
+                }
+
+                if (id === 'emi-calculator') {
+                    const [p, r, n] = (param || '100000,10,24').split(',').map(Number);
+                    if (!p || !r || !n) { setUtilStatus('Enter Principal, Rate %, Months (e.g., 100000, 10, 24).', true); return; }
+                    const monthlyRate = r / 12 / 100;
+                    const emi = (p * monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+                    const totalPay = emi * n;
+                    showUtilResult(`Monthly EMI: ${emi.toFixed(2)}\nTotal Interest: ${(totalPay - p).toFixed(2)}\nTotal Payment: ${totalPay.toFixed(2)}`);
+                    setUtilStatus('EMI calculated!', false);
+                    return;
+                }
+
+                if (id === 'gst-calculator') {
+                    const [amt, gst] = (param || '1000,3').split(',').map(Number);
+                    if (Number.isNaN(amt) || Number.isNaN(gst)) { setUtilStatus('Enter Amount, GST % (e.g., 1000, 3).', true); return; }
+                    const gstAmt = (amt * gst) / 100;
+                    showUtilResult(`Base Amount: ${amt.toFixed(2)}\nGST (${gst}%): ${gstAmt.toFixed(2)}\nTotal Price: ${(amt + gstAmt).toFixed(2)}`);
+                    setUtilStatus('GST calculated!', false);
+                    return;
+                }
+
+                if (id === 'percentage-calculator') {
+                    const [part, total] = (param || '25,200').split(',').map(Number);
+                    if (!total) { setUtilStatus('Enter Part, Total (e.g., 25, 200).', true); return; }
+                    showUtilResult(`${part} is ${((part / total) * 100).toFixed(2)}% of ${total}`);
+                    setUtilStatus('Percentage calculated!', false);
+                    return;
+                }
+
+                if (id === 'unit-converter') {
+                    const parts = (param || '10, km->m').split(',');
+                    const val = Number(parts[0]);
+                    const conv = (parts[1] || '').trim().toLowerCase();
+                    let res = '';
+                    if (conv === 'km->m') res = `${val} km = ${val * 1000} m`;
+                    else if (conv === 'm->km') res = `${val} m = ${val / 1000} km`;
+                    else if (conv === 'kg->g') res = `${val} kg = ${val * 1000} g`;
+                    else if (conv === 'g->kg') res = `${val} g = ${val / 1000} kg`;
+                    else if (conv === 'c->f') res = `${val}°C = ${((val * 9) / 5 + 32).toFixed(2)}°F`;
+                    else if (conv === 'f->c') res = `${val}°F = ${(((val - 32) * 5) / 9).toFixed(2)}°C`;
+                    else res = 'Use format: 10, km->m / kg->g / c->f';
+                    showUtilResult(res);
+                    setUtilStatus('Converted!', false);
+                    return;
+                }
+
+                if (id === 'random-number-generator') {
+                    const [minV, maxV, cntV] = (param || '1,100,5').split(',').map((x) => parseInt(x.trim(), 10));
+                    const min = Number.isNaN(minV) ? 1 : minV;
+                    const max = Number.isNaN(maxV) ? 100 : maxV;
+                    const cnt = Math.min(50, Math.max(1, Number.isNaN(cntV) ? 1 : cntV));
+                    const arr = [];
+                    for (let i = 0; i < cnt; i++) arr.push(Math.floor(Math.random() * (max - min + 1)) + min);
+                    showUtilResult(arr.join(', '));
+                    setUtilStatus('Generated!', false);
+                    return;
+                }
+
+                if (id === 'secure-password-generator') {
+                    const len = Math.min(64, Math.max(8, parseInt(param, 10) || 16));
+                    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+                    const buf = new Uint32Array(len);
+                    crypto.getRandomValues(buf);
+                    let pwd = '';
+                    for (let i = 0; i < len; i++) pwd += chars[buf[i] % chars.length];
+                    showUtilResult(pwd);
+                    setUtilStatus('Password generated & copied!', false);
+                    return;
+                }
+
+                if (id === 'word-counter') {
+                    const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+                    const chars = txt.length;
+                    const sentences = txt.trim() ? txt.split(/[.!?]+/).filter((s) => s.trim()).length : 0;
+                    const mins = Math.max(1, Math.ceil(words / 200));
+                    showUtilResult(`Words: ${words}\nCharacters: ${chars}\nSentences: ${sentences}\nEstimated Reading Time: ~${mins} min`);
+                    setUtilStatus('Counted!', false);
+                    return;
+                }
+
+                if (id === 'text-case-converter') {
+                    const mode = (param || 'title').toLowerCase();
+                    let out = txt;
+                    if (mode === 'upper') out = txt.toUpperCase();
+                    else if (mode === 'lower') out = txt.toLowerCase();
+                    else if (mode === 'title') out = txt.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
+                    else out = txt.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, (c) => c.toUpperCase());
+                    showUtilResult(out);
+                    setUtilStatus('Converted!', false);
+                    return;
+                }
+
+                if (id === 'url-slug-generator') {
+                    const sep = param || '-';
+                    const slug = txt.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s_-]+/g, sep).replace(new RegExp(`^${sep}+|${sep}+$`, 'g'), '');
+                    showUtilResult(slug);
+                    setUtilStatus('Slug generated!', false);
+                    return;
+                }
+
+                if (id === 'duplicate-line-remover') {
+                    const caseSens = param.toLowerCase() === 'yes';
+                    const seen = new Set();
+                    const out = txt.split('\n').filter((line) => {
+                        const k = caseSens ? line : line.toLowerCase();
+                        if (seen.has(k)) return false;
+                        seen.add(k);
+                        return true;
+                    });
+                    showUtilResult(out.join('\n'));
+                    setUtilStatus('Duplicates removed!', false);
+                    return;
+                }
+
+                if (id === 'whitespace-cleaner') {
+                    const out = txt.split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter((l) => l.length > 0).join('\n');
+                    showUtilResult(out);
+                    setUtilStatus('Cleaned!', false);
+                    return;
+                }
+
+                if (id === 'sort-lines') {
+                    const desc = param.toLowerCase() === 'desc';
+                    const lines = txt.split('\n').sort((a, b) => desc ? b.localeCompare(a) : a.localeCompare(b));
+                    showUtilResult(lines.join('\n'));
+                    setUtilStatus('Sorted!', false);
+                    return;
+                }
+
+                if (id === 'reverse-text') {
+                    const out = param.toLowerCase() === 'lines' ? txt.split('\n').reverse().join('\n') : Array.from(txt).reverse().join('');
+                    showUtilResult(out);
+                    setUtilStatus('Reversed!', false);
+                    return;
+                }
+
+                if (id === 'remove-blank-lines') {
+                    showUtilResult(txt.split('\n').filter((l) => l.trim() !== '').join('\n'));
+                    setUtilStatus('Blank lines removed!', false);
+                    return;
+                }
+
+                if (id === 'find-replace-text') {
+                    const [f, r] = param.split('->');
+                    if (!f) { setUtilStatus('Use format: find->replace', true); return; }
+                    showUtilResult(txt.split(f).join(r || ''));
+                    setUtilStatus('Replaced!', false);
+                    return;
+                }
+
+                if (id === 'palindrome-checker') {
+                    const clean = txt.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF\u0900-\u097F]/g, '');
+                    const rev = Array.from(clean).reverse().join('');
+                    showUtilResult(clean && clean === rev ? `"${txt.trim()}" IS a palindrome.` : `"${txt.trim()}" is NOT a palindrome.`);
+                    setUtilStatus('Checked!', false);
+                    return;
+                }
+
+                if (id === 'character-frequency') {
+                    const map = {};
+                    for (const ch of txt) map[ch] = (map[ch] || 0) + 1;
+                    const lines = Object.entries(map).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k === ' ' ? '[SPACE]' : k === '\n' ? '[NEWLINE]' : k}: ${v}`);
+                    showUtilResult(lines.join('\n'));
+                    setUtilStatus('Frequency counted!', false);
+                    return;
+                }
+
+                if (id === 'markdown-to-plain-text') {
+                    const plain = txt.replace(/[#*_`~>-]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+                    showUtilResult(plain);
+                    setUtilStatus('Converted to plain text!', false);
+                    return;
+                }
+
+                if (id === 'word-frequency-counter') {
+                    const topN = parseInt(param, 10) || 15;
+                    const freq = {};
+                    (txt.toLowerCase().match(/[\w\u0980-\u09FF\u0900-\u097F]+/g) || []).forEach((w) => { freq[w] = (freq[w] || 0) + 1; });
+                    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, topN).map(([w, c], i) => `${i + 1}. ${w}: ${c}`);
+                    showUtilResult(top.join('\n') || 'No words found.');
+                    setUtilStatus('Ranked!', false);
+                    return;
+                }
+
+                if (id === 'duplicate-word-remover') {
+                    const seen = new Set();
+                    const out = txt.split(/\s+/).filter((w) => {
+                        const lw = w.toLowerCase();
+                        if (seen.has(lw)) return false;
+                        seen.add(lw);
+                        return true;
+                    });
+                    showUtilResult(out.join(' '));
+                    setUtilStatus('Duplicate words removed!', false);
+                    return;
+                }
+
+                if (id === 'text-trimmer') {
+                    showUtilResult(txt.split('\n').map((l) => l.trim()).join('\n'));
+                    setUtilStatus('Trimmed!', false);
+                    return;
+                }
+
+                if (id === 'line-statistics') {
+                    const lines = txt.split('\n');
+                    const nonEmpty = lines.filter((l) => l.trim().length > 0).length;
+                    const maxLen = Math.max(0, ...lines.map((l) => l.length));
+                    showUtilResult(`Total Lines: ${lines.length}\nNon-empty Lines: ${nonEmpty}\nLongest Line Length: ${maxLen} chars`);
+                    setUtilStatus('Stats ready!', false);
+                    return;
+                }
+
+                if (id === 'json-validator') {
+                    const sp = parseInt(param, 10) || 2;
+                    showUtilResult(JSON.stringify(JSON.parse(txt), null, sp));
+                    setUtilStatus('Valid JSON formatted!', false);
+                    return;
+                }
+
+                if (id === 'json-minifier') {
+                    showUtilResult(JSON.stringify(JSON.parse(txt)));
+                    setUtilStatus('JSON minified!', false);
+                    return;
+                }
+
+                if (id === 'url-encoder-decoder') {
+                    showUtilResult(param.toLowerCase() === 'decode' ? decodeURIComponent(txt) : encodeURIComponent(txt));
+                    setUtilStatus('Done!', false);
+                    return;
+                }
+
+                if (id === 'base64-encoder-decoder') {
+                    if (param.toLowerCase() === 'decode') {
+                        showUtilResult(decodeURIComponent(escape(atob(txt.trim()))));
+                    } else {
+                        showUtilResult(btoa(unescape(encodeURIComponent(txt))));
+                    }
+                    setUtilStatus('Done!', false);
+                    return;
+                }
+
+                if (id === 'add-line-numbers') {
+                    const start = parseInt(param, 10) || 1;
+                    showUtilResult(txt.split('\n').map((l, i) => `${start + i}: ${l}`).join('\n'));
+                    setUtilStatus('Line numbers added!', false);
+                    return;
+                }
+
+                if (id === 'html-escape-unescape') {
+                    if (param.toLowerCase() === 'unescape') {
+                        const ta = document.createElement('textarea');
+                        ta.innerHTML = txt;
+                        showUtilResult(ta.value);
+                    } else {
+                        showUtilResult(txt.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+                    }
+                    setUtilStatus('Done!', false);
+                    return;
+                }
+
+                if (id === 'text-to-binary') {
+                    if (param.toLowerCase() === 'decode') {
+                        const chars = txt.trim().split(/\s+/).map((b) => String.fromCharCode(parseInt(b, 2)));
+                        showUtilResult(chars.join(''));
+                    } else {
+                        showUtilResult(Array.from(txt).map((c) => c.charCodeAt(0).toString(2).padStart(8, '0')).join(' '));
+                    }
+                    setUtilStatus('Done!', false);
+                    return;
+                }
+
+                if (id === 'text-to-hex') {
+                    if (param.toLowerCase() === 'decode') {
+                        const clean = txt.replace(/\s+/g, '');
+                        let out = '';
+                        for (let i = 0; i < clean.length; i += 2) out += String.fromCharCode(parseInt(clean.slice(i, i + 2), 16));
+                        showUtilResult(out);
+                    } else {
+                        showUtilResult(Array.from(txt).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' '));
+                    }
+                    setUtilStatus('Done!', false);
+                    return;
+                }
+
+                if (id === 'csv-to-json') {
+                    const delim = param || ',';
+                    const rows = txt.trim().split('\n').map((r) => r.split(delim).map((c) => c.trim()));
+                    if (rows.length < 2) { setUtilStatus('Provide header row and data rows.', true); return; }
+                    const headers = rows[0];
+                    const objs = rows.slice(1).map((r) => {
+                        const o = {};
+                        headers.forEach((h, idx) => { o[h] = r[idx] || ''; });
+                        return o;
+                    });
+                    showUtilResult(JSON.stringify(objs, null, 2));
+                    setUtilStatus('Converted to JSON!', false);
+                    return;
+                }
+
+                if (id === 'email-format-checker') {
+                    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    const lines = txt.split(/[\s,;]+/).filter(Boolean).map((e) => `${e} -> ${re.test(e) ? 'Valid format' : 'Invalid format'}`);
+                    showUtilResult(lines.join('\n') || 'Enter an email address.');
+                    setUtilStatus('Checked!', false);
+                    return;
+                }
+
+                if (id === 'html-tag-remover') {
+                    const div = document.createElement('div');
+                    div.innerHTML = txt;
+                    showUtilResult((div.textContent || div.innerText || '').trim());
+                    setUtilStatus('HTML tags removed!', false);
+                    return;
+                }
+
+                if (id === 'regex-tester') {
+                    const [pat, flg] = param.split(',').map((s) => s.trim());
+                    const regex = new RegExp(pat || '\\w+', flg || 'g');
+                    const matches = [...txt.matchAll(regex)].map((m) => m[0]);
+                    showUtilResult(`Matches (${matches.length}):\n` + (matches.join(', ') || 'None'));
+                    setUtilStatus('Tested!', false);
+                    return;
+                }
+
+                if (id === 'qr-code-maker') {
+                    const size = Math.min(400, Math.max(120, parseInt(param, 10) || 220));
+                    const qrBox = document.getElementById('utilQrPreview');
+                    qrBox.innerHTML = '';
+                    qrBox.classList.remove('hidden');
+                    if (window.QRCode) {
+                        new window.QRCode(qrBox, { text: txt || 'https://worldtoolboxpro.lokusdas581.workers.dev/', width: size, height: size });
+                        setUtilStatus('QR Code generated!', false);
+                    } else {
+                        setUtilStatus('QRCode library not loaded.', true);
+                    }
+                    return;
+                }
+
+                if (id === 'image-compressor' || id === 'image-resize') {
+                    if (!selectedUtilImageFile) { setUtilStatus('Select an image first.', true); return; }
+                    const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(selectedUtilImageFile); });
+                    const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = dataUrl; });
+                    let w = img.width, h = img.height;
+                    if (id === 'image-resize') {
+                        const maxW = Math.max(50, parseInt(param, 10) || 800);
+                        if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const quality = id === 'image-compressor' ? Math.min(0.95, Math.max(0.2, parseFloat(param) || 0.7)) : 0.9;
+                    canvas.toBlob((blob) => {
+                        if (!blob) { setUtilStatus('Could not process image.', true); return; }
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${id}-${selectedUtilImageFile.name.replace(/\.[^.]+$/, '')}.jpg`;
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 1500);
+                        showUtilResult(`Output Size: ${w}x${h}px\nFile Size: ${(blob.size / 1024).toFixed(1)} KB`);
+                        setUtilStatus('Image processed & downloaded!', false);
+                    }, 'image/jpeg', quality);
+                }
+            } catch (err) {
+                setUtilStatus(err && err.message ? err.message : 'Error running tool.', true);
             }
         }
 
