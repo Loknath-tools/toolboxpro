@@ -147,12 +147,12 @@
                         <i class="fa-solid fa-moon inline dark:hidden text-indigo-600 text-sm"></i>
                     </button>
 
-                    <button type="button" onclick="openInfoModal('login')" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/70 hover:border-indigo-400 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 transition-colors">
+                    <button type="button" id="navLoginBtn" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/70 hover:border-indigo-400 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 transition-colors">
                         <i class="fa-solid fa-right-to-bracket text-indigo-500 dark:text-indigo-400 text-xs"></i>
-                        <span>Log In</span>
+                        <span id="navLoginLabel">Log In</span>
                     </button>
 
-                    <button type="button" id="navGoProBtn" onclick="toggleProMode()" class="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-500/20 transition-all">
+                    <button type="button" id="navGoProBtn" onclick="openProModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-4 min-h-[44px] rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-500/20 transition-all">
                         <i class="fa-solid fa-crown text-[11px]"></i>
                         <span id="proBtnLabel">Go Pro</span>
                     </button>
@@ -202,7 +202,7 @@
             <div id="adSlotTop" class="ad-slot-container mb-7 w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/80 glass-card px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span class="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-[10px] font-extrabold uppercase tracking-wider">Ad Slot 1 • Top</span>
                 <span class="text-center">Adsterra Top Banner (728×90 / 320×50) — Auto-hides when Pro is active</span>
-                <button type="button" onclick="toggleProMode()" class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">Go Ad-Free</button>
+                <button type="button" onclick="openProModal()" class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">Go Ad-Free</button>
             </div>
 
             <!-- Dynamic Tools Grid -->
@@ -218,7 +218,7 @@
             <div id="adSlotBottom" class="ad-slot-container mt-8 w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/80 glass-card px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span class="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-[10px] font-extrabold uppercase tracking-wider">Ad Slot 2 • Bottom</span>
                 <span class="text-center">Adsterra Bottom Banner — Auto-hides when Pro is active</span>
-                <button type="button" onclick="toggleProMode()" class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">Go Ad-Free</button>
+                <button type="button" onclick="openProModal()" class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 hover:underline">Go Ad-Free</button>
             </div>
         </section>
     </main>
@@ -318,7 +318,94 @@
         </div>
     </div>
 
-    <!-- ==================== POLICY / CONTACT / LOGIN MODAL ==================== -->
+    <!-- ==================== LOGIN & ACCOUNT MODAL ==================== -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-5 sm:p-6 relative animate-fade-up">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-200/70 dark:border-slate-800 pb-2.5">
+                <div>
+                    <h3 id="authModalTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                        Log In to World Tool Box Pro
+                    </h3>
+                    <p id="authModalSub" class="text-xs text-slate-500 dark:text-slate-400">
+                        Sign in or create a local browser account
+                    </p>
+                </div>
+                <button type="button" onclick="closeAuthModal()" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:text-rose-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="authLoggedInBox" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-xs">
+                <p class="font-bold text-emerald-600 dark:text-emerald-300 mb-2">
+                    Signed in as: <span id="authActiveEmail"></span>
+                </p>
+                <button type="button" onclick="logoutUser()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-500 font-extrabold hover:bg-rose-500/30">
+                    Log Out
+                </button>
+            </div>
+
+            <form id="authForm" onsubmit="submitAuthForm(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" for="authEmailInput">Email or Username</label>
+                    <input id="authEmailInput" type="text" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" for="authPassInput">Password</label>
+                    <input id="authPassInput" type="password" required minlength="4" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-400" />
+                </div>
+                <p id="authStatusMsg" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 min-h-[16px]"></p>
+                <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold transition-all">
+                    Log In
+                </button>
+            </form>
+
+            <div class="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                <button type="button" id="authModeSwitchBtn" onclick="toggleAuthMode()" class="text-indigo-600 dark:text-emerald-400 font-extrabold hover:underline">
+                    Need an account? Create one here
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GO PRO / RENEW MODAL (RAZORPAY + GUMROAD) ==================== -->
+    <div id="proModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-5 sm:p-6 relative animate-fade-up">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-200/70 dark:border-slate-800 pb-2.5">
+                <h3 class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                    World Tool Box Pro — Activate or Renew
+                </h3>
+                <button type="button" onclick="closeProModal()" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="proStatusBox" class="mb-3 p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-xs text-slate-700 dark:text-slate-200">
+                Status: <strong id="proPlanStatusText">Free Plan</strong>
+            </div>
+
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" for="proCodeInput">
+                Enter Activation / Renewal Code from Email:
+            </label>
+            <input id="proCodeInput" type="text" placeholder="WTB-XXXX-XXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm uppercase text-slate-900 dark:text-white mb-2.5 focus:outline-none focus:border-emerald-400" />
+
+            <p id="proCodeMsg" class="text-xs font-semibold text-emerald-500 mb-3 min-h-[16px]"></p>
+
+            <button type="button" onclick="redeemProCode()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 text-white text-xs font-extrabold mb-3">
+                Activate / Renew Code
+            </button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                <a id="razorpayBuyLink" href="#YOUR_RAZORPAY_PAYMENT_LINK" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-indigo-600/15 border border-indigo-400/40 text-indigo-500 dark:text-indigo-300 text-xs font-extrabold text-center hover:bg-indigo-600/25">
+                    Pay via Razorpay &#8599;
+                </a>
+                <a id="gumroadBuyLink" href="#YOUR_GUMROAD_PRODUCT_LINK" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center hover:bg-emerald-500/25">
+                    Pay via Gumroad &#8599;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== POLICY / CONTACT MODAL ==================== -->
     <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-5 sm:p-6 relative animate-fade-up">
             <div class="flex items-center justify-between mb-3">
@@ -419,13 +506,19 @@
             { id: 'qr-code-maker', kind: 'util', cat: 'media', badge: 'Media', icon: 'fa-solid fa-qrcode', title: 'QR Code Maker', desc: 'Create a QR code for a link, text or contact detail.', textLabel: 'URL, text, or contact detail:', paramLabel: 'Size in px (default 220):', paramPlaceholder: '220' }
         ];
 
+        const AUTH_SESSION_KEY = 'wtb_pro_user_session';
+        const AUTH_USERS_KEY = 'wtb_pro_users_map';
+        const PRO_EXPIRY_KEY = 'wtb_pro_expires_at';
+
         let currentCategory = 'all';
         let currentQuery = '';
         let activePdfTool = null;
         let activePdfFiles = [];
         let activeUtilTool = null;
         let selectedUtilImageFile = null;
+        let authIsSignup = false;
 
+        /* ==================== GRID, FILTER & THEME ==================== */
         function renderToolsGrid() {
             const container = document.getElementById('toolsGridContainer');
             const emptyBox = document.getElementById('noToolsFound');
@@ -503,11 +596,162 @@
             document.documentElement.classList.toggle('dark');
         }
 
-        function toggleProMode() {
-            const isPro = document.body.classList.toggle('pro-active');
-            document.getElementById('proBtnLabel').textContent = isPro ? 'Pro Active' : 'Go Pro';
+        /* ==================== AUTH MODAL ==================== */
+        function syncNavAuthLabel() {
+            const session = localStorage.getItem(AUTH_SESSION_KEY);
+            const lbl = document.getElementById('navLoginLabel');
+            if (lbl) lbl.textContent = session ? session.split('@')[0] : 'Log In';
         }
 
+        function openAuthModal() {
+            authIsSignup = false;
+            syncAuthModalUI();
+            document.getElementById('authStatusMsg').textContent = '';
+            const modal = document.getElementById('authModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('authModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleAuthMode() {
+            authIsSignup = !authIsSignup;
+            document.getElementById('authStatusMsg').textContent = '';
+            syncAuthModalUI();
+        }
+
+        function syncAuthModalUI() {
+            const session = localStorage.getItem(AUTH_SESSION_KEY);
+            const loggedBox = document.getElementById('authLoggedInBox');
+            const activeEmailEl = document.getElementById('authActiveEmail');
+            if (session) {
+                loggedBox.classList.remove('hidden');
+                activeEmailEl.textContent = session;
+            } else {
+                loggedBox.classList.add('hidden');
+            }
+            document.getElementById('authModalTitle').textContent = authIsSignup
+                ? 'Create Account — World Tool Box Pro'
+                : 'Log In to World Tool Box Pro';
+            document.getElementById('authSubmitBtn').textContent = authIsSignup ? 'Create Account' : 'Log In';
+            document.getElementById('authModeSwitchBtn').textContent = authIsSignup
+                ? 'Already have an account? Log In'
+                : 'Need an account? Create one here';
+            syncNavAuthLabel();
+        }
+
+        function submitAuthForm(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+            const pass = document.getElementById('authPassInput').value;
+            const statusEl = document.getElementById('authStatusMsg');
+            if (!email || !pass) return;
+
+            let users = {};
+            try { users = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || '{}'); } catch (_) { users = {}; }
+
+            const encodedPass = btoa(unescape(encodeURIComponent(pass)));
+            if (authIsSignup) {
+                if (users[email]) {
+                    statusEl.textContent = 'Account already exists. Switch to Log In.';
+                    return;
+                }
+                users[email] = encodedPass;
+                localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+                localStorage.setItem(AUTH_SESSION_KEY, email);
+                statusEl.textContent = `Account created & logged in as ${email}!`;
+                syncAuthModalUI();
+                return;
+            }
+
+            if (users[email] && users[email] !== encodedPass) {
+                statusEl.textContent = 'Incorrect password for this account.';
+                return;
+            }
+            if (!users[email]) {
+                users[email] = encodedPass;
+                localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+            }
+            localStorage.setItem(AUTH_SESSION_KEY, email);
+            statusEl.textContent = `Logged in as ${email}!`;
+            syncAuthModalUI();
+        }
+
+        function logoutUser() {
+            localStorage.removeItem(AUTH_SESSION_KEY);
+            document.getElementById('authStatusMsg').textContent = 'Logged out.';
+            syncAuthModalUI();
+        }
+
+        /* ==================== PRO / RENEW & EXPIRY ==================== */
+        function checkProExpiry() {
+            const expiresAt = Number(localStorage.getItem(PRO_EXPIRY_KEY) || 0);
+            const now = Date.now();
+            const labelEl = document.getElementById('proBtnLabel');
+            const statusText = document.getElementById('proPlanStatusText');
+
+            if (expiresAt > now) {
+                const daysLeft = Math.ceil((expiresAt - now) / (24 * 60 * 60 * 1000));
+                document.body.classList.add('pro-active');
+                if (labelEl) labelEl.textContent = `Pro (${daysLeft}d)`;
+                if (statusText) statusText.textContent = `Pro Active — Expires ${new Date(expiresAt).toLocaleDateString()} (${daysLeft} days left)`;
+            } else {
+                localStorage.removeItem(PRO_EXPIRY_KEY);
+                document.body.classList.remove('pro-active');
+                if (labelEl) labelEl.textContent = 'Go Pro';
+                if (statusText) statusText.textContent = 'Free Plan (Not Active or Expired)';
+            }
+        }
+
+        function openProModal() {
+            checkProExpiry();
+            document.getElementById('proCodeMsg').textContent = '';
+            const modal = document.getElementById('proModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProModal() {
+            const modal = document.getElementById('proModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function redeemProCode() {
+            const code = document.getElementById('proCodeInput').value.trim().toUpperCase();
+            const msgEl = document.getElementById('proCodeMsg');
+            if (!code) {
+                msgEl.textContent = 'Please enter the activation code sent to your email.';
+                return;
+            }
+
+            msgEl.textContent = 'Verifying code...';
+            try {
+                const currentExpiresAt = Number(localStorage.getItem(PRO_EXPIRY_KEY) || 0);
+                const res = await fetch('/api/activate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, currentExpiresAt })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    msgEl.textContent = data.error || 'Invalid or already used code.';
+                    return;
+                }
+                localStorage.setItem(PRO_EXPIRY_KEY, String(data.expiresAt));
+                document.getElementById('proCodeInput').value = '';
+                checkProExpiry();
+                msgEl.textContent = `Pro activated/renewed for ${data.daysAdded} days!`;
+            } catch (_) {
+                msgEl.textContent = 'Server connection failed. Check Worker /api/activate endpoint.';
+            }
+        }
+
+        /* ==================== INFO MODAL ==================== */
         function openInfoModal(type) {
             const titleEl = document.getElementById('infoModalTitle');
             const bodyEl = document.getElementById('infoModalBody');
@@ -517,12 +761,9 @@
             } else if (type === 'terms') {
                 titleEl.textContent = 'Terms of Use';
                 bodyEl.textContent = 'Use these tools responsibly on files you own or have permission to process, and keep backups of important documents.';
-            } else if (type === 'contact') {
-                titleEl.textContent = 'Contact & Support';
-                bodyEl.textContent = 'World Tool Box Pro utility suite — browser-based PDF, Office, text, calculator, and media tools.';
             } else {
-                titleEl.textContent = 'Member Access';
-                bodyEl.textContent = 'All browser-based PDF and utility tools are ready to use directly in your browser.';
+                titleEl.textContent = 'Contact & Support';
+                bodyEl.textContent = 'World Tool Box Pro — browser-based PDF, Office, text, calculator, and media utility suite.';
             }
             const modal = document.getElementById('infoModal');
             modal.classList.remove('hidden');
@@ -537,7 +778,7 @@
 
         /* ==================== PDF SUITE FUNCTIONS ==================== */
         function openPdfSuite(toolId) {
-            const cfg = ALL_TOOLS.find((item) => item.id === toolId) || ALL_TOOLS[0];
+            const cfg = ALL_TOOLS.find((item) => item.id === toolId && item.kind === 'pdf') || ALL_TOOLS[0];
             activePdfTool = cfg;
             activePdfFiles = [];
 
@@ -919,12 +1160,12 @@
                         setSuiteStatus('Key points generated!', false);
                         return;
                     }
+
                     const langRaw = (optVal || 'bn').toLowerCase();
                     const tl = langRaw.startsWith('hi') ? 'hi' : langRaw.startsWith('en') ? 'en' : 'bn';
                     const sample = combinedRaw.slice(0, 1200);
                     const trUrl = `https://translate.google.com/?sl=auto&tl=${tl}&text=${encodeURIComponent(sample)}&op=translate`;
-                    const linkEl = document.getElementById('pdfSuiteTranslateLink');
-                    linkEl.href = trUrl;
+                    document.getElementById('pdfSuiteTranslateLink').href = trUrl;
                     document.getElementById('pdfSuiteActionLinkWrap').classList.remove('hidden');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(combinedRaw).catch(() => {});
@@ -1519,6 +1760,9 @@
                 window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             }
             renderToolsGrid();
+            syncNavAuthLabel();
+            checkProExpiry();
+            setInterval(checkProExpiry, 60000);
         });
     </script>
 </body>
