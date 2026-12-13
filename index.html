@@ -134,6 +134,149 @@
             #wtbTopAuthBar button { padding-left: 7px !important; padding-right: 7px !important; }
             #navGoProBtn { padding-left: 8px !important; padding-right: 8px !important; }
         }
+
+        /* World Tool Box Pro — responsive visual refresh */
+        :root {
+            --wtb-bg: #070b16;
+            --wtb-panel: rgba(15, 23, 42, .78);
+            --wtb-line: rgba(148, 163, 184, .18);
+            --wtb-accent: #8b83ff;
+            --wtb-mint: #34d399;
+        }
+        html { scroll-padding-top: 88px; }
+        body.app-surface {
+            background-color: var(--wtb-bg);
+            background-image:
+                radial-gradient(ellipse at 12% 0%, rgba(99,102,241,.20), transparent 34%),
+                radial-gradient(ellipse at 92% 10%, rgba(16,185,129,.12), transparent 30%),
+                linear-gradient(180deg, #080d1a 0%, #0a1020 48%, #070b14 100%);
+            color: #e5e7eb;
+        }
+        .glass-nav {
+            background: rgba(7, 11, 22, .88) !important;
+            border-color: rgba(148,163,184,.16) !important;
+            box-shadow: 0 10px 36px rgba(0,0,0,.18);
+        }
+        .glass-card {
+            background: linear-gradient(145deg, rgba(20,29,50,.88), rgba(12,19,35,.82)) !important;
+            border: 1px solid var(--wtb-line) !important;
+            box-shadow: 0 12px 32px rgba(0,0,0,.12);
+        }
+        header { backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+        header > div > div { min-height: 70px; }
+        #brandLogoBtn { gap: 11px; }
+        #brandLogoBtn > div:first-child { box-shadow: 0 0 0 5px rgba(99,102,241,.08), 0 12px 28px rgba(79,70,229,.24); }
+        #wtbTopAuthBar { border-color: rgba(129,140,248,.42) !important; background: rgba(15,23,42,.92) !important; }
+        #wtbTopAuthBar button, #navGoProBtn, header button[aria-label="Toggle color theme"] { min-height: 40px; }
+        #navGoProBtn { box-shadow: 0 8px 24px rgba(79,70,229,.25); }
+        main { padding-top: clamp(28px, 5vw, 58px) !important; }
+        #homeView > div:first-child {
+            position: relative;
+            isolation: isolate;
+            max-width: 900px;
+            margin-bottom: clamp(28px, 4vw, 44px);
+            padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 42px);
+            border: 1px solid rgba(148,163,184,.16);
+            border-radius: 30px;
+            background:
+                radial-gradient(ellipse at 10% 0%, rgba(99,102,241,.18), transparent 52%),
+                radial-gradient(ellipse at 100% 100%, rgba(16,185,129,.10), transparent 48%),
+                rgba(12,18,34,.68);
+            box-shadow: 0 24px 70px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.04);
+        }
+        #homeView > div:first-child h1 {
+            max-width: 780px;
+            margin-left: auto;
+            margin-right: auto;
+            font-size: clamp(2rem, 5vw, 3.65rem);
+            line-height: 1.12;
+            letter-spacing: -.055em;
+        }
+        #homeView > div:first-child p { font-size: clamp(.9rem, 1.5vw, 1.05rem); line-height: 1.75; }
+        #heroSearchInput {
+            min-height: 58px;
+            border-radius: 18px;
+            background: rgba(5,10,22,.72) !important;
+            border: 1px solid rgba(148,163,184,.24) !important;
+            box-shadow: 0 14px 34px rgba(0,0,0,.22);
+        }
+        #heroSearchInput:focus { border-color: rgba(52,211,153,.72) !important; box-shadow: 0 0 0 4px rgba(52,211,153,.10); }
+        #categoryPills {
+            justify-content: center;
+            flex-wrap: wrap;
+            overflow: visible;
+            gap: 9px;
+            margin-bottom: 26px;
+        }
+        #categoryPills .cat-pill {
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(148,163,184,.18);
+            background: rgba(15,23,42,.72);
+            color: #cbd5e1;
+            font-weight: 750;
+            transition: background .18s ease, border-color .18s ease, transform .18s ease;
+        }
+        #categoryPills .cat-pill:hover { border-color: rgba(52,211,153,.55); transform: translateY(-1px); }
+        #categoryPills .cat-pill.bg-emerald-500 {
+            background: linear-gradient(120deg, #34d399, #5eead4) !important;
+            border-color: transparent !important;
+            color: #052e2b !important;
+            box-shadow: 0 8px 22px rgba(16,185,129,.18);
+        }
+        #toolsGridContainer { gap: 16px; }
+        #toolsGridContainer .tool-card {
+            position: relative;
+            min-height: 190px;
+            padding: 22px;
+            border-radius: 22px;
+            background: linear-gradient(155deg, rgba(20,30,52,.94), rgba(10,17,32,.94)) !important;
+            border: 1px solid rgba(148,163,184,.17) !important;
+            box-shadow: 0 12px 30px rgba(0,0,0,.14);
+        }
+        #toolsGridContainer .tool-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(52,211,153,.52) !important;
+            box-shadow: 0 20px 42px rgba(0,0,0,.24), 0 0 0 1px rgba(52,211,153,.08);
+        }
+        #toolsGridContainer .tool-card h3 { letter-spacing: -.025em; line-height: 1.35; }
+        .ad-slot-container {
+            border-style: solid !important;
+            border-color: rgba(148,163,184,.15) !important;
+            background: rgba(12,19,35,.58) !important;
+            border-radius: 18px !important;
+        }
+        footer { margin-top: 28px; background: rgba(5,9,18,.48); border-color: rgba(148,163,184,.14) !important; }
+        button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px solid rgba(52,211,153,.85);
+            outline-offset: 3px;
+        }
+        @media (min-width: 1280px) {
+            #toolsGridContainer { gap: 18px; }
+            #toolsGridContainer .tool-card { min-height: 205px; }
+        }
+        @media (max-width: 1023px) {
+            header > div > div { flex-wrap: wrap; height: auto !important; padding-top: 10px; padding-bottom: 10px; }
+            header > div > div > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+        }
+        @media (max-width: 767px) {
+            main { padding-top: 24px !important; padding-bottom: 30px !important; }
+            #homeView > div:first-child { border-radius: 22px; padding: 26px 16px 22px; }
+            #homeView > div:first-child h1 { font-size: clamp(1.85rem, 8vw, 2.55rem); }
+            #categoryPills { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x proximity; }
+            #categoryPills .cat-pill { scroll-snap-align: start; }
+            #toolsGridContainer { grid-template-columns: minmax(0,1fr) !important; gap: 12px; }
+            #toolsGridContainer .tool-card { min-height: 0; padding: 18px; border-radius: 18px; }
+            .ad-slot-container { padding: 14px 12px !important; }
+            footer > div { text-align: center; }
+        }
+        @media (min-width: 520px) and (max-width: 767px) {
+            #toolsGridContainer { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
     </style>
 </head>
 <body class="app-surface text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden">
