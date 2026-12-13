@@ -31,7 +31,18 @@ export default {
       });
     }
 
-    // 1) Payment Webhook (Razorpay & Gumroad) -> Generate Key, Save to KV & Send Email
+    // DEBUG ENDPOINT: ব্রাউজারে এটি খুললে সর্বশেষ পেমেন্ট ও এরর লগ দেখা যাবে
+    if (url.pathname === '/api/debug-last' && request.method === 'GET') {
+      if (!env.PRO_CODES_KV) {
+        return Response.json({ error: 'PRO_CODES_KV missing' }, { headers: cors });
+      }
+      const lastLog = await env.PRO_CODES_KV.get('DEBUG_LAST_WEBHOOK');
+      return new Response(lastLog || 'No webhook hit recorded yet!', {
+        headers: { 'Content-Type': 'application/json', ...cors }
+      });
+    }
+
+    // 1) Payment Webhook (Razorpay & Gumroad)
     if (url.pathname === '/api/payment-webhook') {
       if (request.method !== 'POST') {
         return Response.json(
@@ -40,29 +51,17 @@ export default {
         );
       }
 
+      let rawBody = '';
       try {
-        // Optional shared secret check when WEBHOOK_SECRET is configured
-        if (env.WEBHOOK_SECRET) {
-          const providedSecret =
-            request.headers.get('x-webhook-secret') ||
-            url.searchParams.get('secret') ||
-            '';
-          if (providedSecret !== env.WEBHOOK_SECRET) {
-            return Response.json(
-              { ok: false, error: 'Unauthorized webhook' },
-              { status: 401, headers: cors }
-            );
-          }
-        }
-
-        const contentType = request.headers.get('content-type') || '';
+        rawBody = await request.text();
         let data = {};
+        const contentType = request.headers.get('content-type') || '';
 
         if (contentType.includes('application/x-www-form-urlencoded')) {
-          const form = await request.formData();
-          for (const [k, v] of form.entries()) data[k] = v;
+          const params = new URLSearchParams(rawBody);
+          for (const [k, v] of params.entries()) data[k] = v;
         } else {
-          data = await request.json();
+          data = JSON.parse(rawBody || '{}');
         }
 
         const email =
@@ -74,17 +73,13 @@ export default {
         const days = resolvePlanDays(data);
 
         if (!email) {
-          return Response.json(
-            { ok: false, error: 'Buyer email missing' },
-            { status: 400, headers: cors }
-          );
+          const errLog = { time: new Date().toISOString(), step: 'email_missing', receivedData: data };
+          if (env.PRO_CODES_KV) await env.PRO_CODES_KV.put('DEBUG_LAST_WEBHOOK', JSON.stringify(errLog, null, 2));
+          return Response.json({ ok: false, error: 'Buyer email missing' }, { status: 400, headers: cors });
         }
 
         if (!env.PRO_CODES_KV) {
-          return Response.json(
-            { ok: false, error: 'PRO_CODES_KV binding missing' },
-            { status: 500, headers: cors }
-          );
+          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
         }
 
         const activationKey = generateRandomKey();
@@ -96,11 +91,32 @@ export default {
         }));
 
         const emailResult = await sendProKeyEmail(env, String(email).trim(), activationKey, days);
+
+        // সর্বশেষ লগ সেভ করে রাখা হচ্ছে যাতে ব্রাউজারে দেখা যায়
+        const debugInfo = {
+          time: new Date().toISOString(),
+          email: String(email).trim(),
+          generatedKey: activationKey,
+          days,
+          resendOk: emailResult.ok,
+          resendStatus: emailResult.status,
+          resendErrorOrResponse: emailResult.body
+        };
+        await env.PRO_CODES_KV.put('DEBUG_LAST_WEBHOOK', JSON.stringify(debugInfo, null, 2));
+
         return Response.json(
           { ok: true, sent: emailResult.ok, resendStatus: emailResult.status, days },
           { headers: cors }
         );
       } catch (err) {
+        if (env.PRO_CODES_KV) {
+          await env.PRO_CODES_KV.put('DEBUG_LAST_WEBHOOK', JSON.stringify({
+            time: new Date().toISOString(),
+            step: 'catch_error',
+            error: err.message,
+            rawBody
+          }, null, 2));
+        }
         return Response.json(
           { ok: false, error: err.message || 'Webhook processing failed' },
           { status: 500, headers: cors }
@@ -112,10 +128,7 @@ export default {
     if (url.pathname === '/api/activate' && request.method === 'POST') {
       try {
         if (!env.PRO_CODES_KV) {
-          return Response.json(
-            { ok: false, error: 'PRO_CODES_KV binding missing' },
-            { status: 500, headers: cors }
-          );
+          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
         }
 
         const { code, currentExpiresAt } = await request.json();
@@ -123,18 +136,12 @@ export default {
         const raw = await env.PRO_CODES_KV.get(`key:${cleanKey}`);
 
         if (!raw) {
-          return Response.json(
-            { ok: false, error: 'Invalid activation key.' },
-            { status: 400, headers: cors }
-          );
+          return Response.json({ ok: false, error: 'Invalid activation key.' }, { status: 400, headers: cors });
         }
 
         const record = JSON.parse(raw);
         if (record.used) {
-          return Response.json(
-            { ok: false, error: 'This activation key has already been used.' },
-            { status: 400, headers: cors }
-          );
+          return Response.json({ ok: false, error: 'This activation key has already been used.' }, { status: 400, headers: cors });
         }
 
         record.used = true;
@@ -151,10 +158,7 @@ export default {
           expiresAt
         }, { headers: cors });
       } catch (err) {
-        return Response.json(
-          { ok: false, error: err.message || 'Activation failed' },
-          { status: 500, headers: cors }
-        );
+        return Response.json({ ok: false, error: err.message || 'Activation failed' }, { status: 500, headers: cors });
       }
     }
 
@@ -193,7 +197,7 @@ function resolvePlanDays(data) {
 
 async function sendProKeyEmail(env, toEmail, activationKey, days) {
   if (!env.RESEND_API_KEY || !env.FROM_EMAIL) {
-    return { ok: false, status: 'missing_env' };
+    return { ok: false, status: 'missing_env', body: 'RESEND_API_KEY or FROM_EMAIL is missing in Worker settings' };
   }
 
   const res = await fetch('https://api.resend.com/emails', {
@@ -212,6 +216,6 @@ async function sendProKeyEmail(env, toEmail, activationKey, days) {
     })
   });
 
-  return { ok: res.ok, status: res.status };
-              }
-          
+  const text = await res.text();
+  return { ok: res.ok, status: res.status, body: text };
+}
