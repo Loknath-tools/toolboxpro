@@ -1765,5 +1765,271 @@
             setInterval(checkProExpiry, 60000);
         });
     </script>
+    <div id="wtbAuthModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#0f172a;color:#f8fafc;max-width:430px;width:100%;border-radius:16px;padding:22px;border:1px solid #334155;position:relative;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.55);">
+    <button onclick="closeWtbModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+    <div id="wtbModalBody"></div>
+  </div>
+</div>
+
+<script>
+const WTB_API = '';
+const WTB_STANDARD_DAILY_LIMIT = 3; // Protidin sob 77-ti tool miliye 3 bar free
+window.WTB_USER = null;
+
+function getWtbToken() {
+  return localStorage.getItem('wtb_auth_token') || '';
+}
+
+async function syncWtbAccount() {
+  const token = getWtbToken();
+  if (!token) {
+    window.WTB_USER = null;
+    updateAccountButton();
+    return;
+  }
+  try {
+    const res = await fetch(WTB_API + '/api/me', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.WTB_USER = data.user;
+    } else {
+      localStorage.removeItem('wtb_auth_token');
+      window.WTB_USER = null;
+    }
+  } catch (e) {}
+  updateAccountButton();
+}
+
+function updateAccountButton() {
+  let btn = document.getElementById('wtbHeaderAccountBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'wtbHeaderAccountBtn';
+    btn.style.cssText = 'position:fixed;top:12px;right:14px;z-index:9998;padding:8px 14px;border-radius:999px;border:1px solid #f59e0b;background:#1e293b;color:#fff;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);';
+    btn.onclick = openWtbAccountModal;
+    document.body.appendChild(btn);
+  }
+  if (!window.WTB_USER) {
+    btn.innerHTML = '🔐 Log In / Sign Up';
+  } else if (window.WTB_USER.isPro) {
+    btn.innerHTML = '👑 PRO Active (' + window.WTB_USER.name + ')';
+  } else {
+    btn.innerHTML = '👤 ' + window.WTB_USER.name + ' (Free)';
+  }
+}
+
+function openWtbAccountModal() {
+  document.getElementById('wtbAuthModal').style.display = 'flex';
+  if (!window.WTB_USER) renderLoginView();
+  else renderDashboardView();
+}
+
+function closeWtbModal() {
+  document.getElementById('wtbAuthModal').style.display = 'none';
+}
+
+function renderLoginView() {
+  document.getElementById('wtbModalBody').innerHTML = `
+    <h3 style="margin:0 0 6px;font-size:20px;">Log In to World Tool Box Pro</h3>
+    <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">Pro plan কিনতে বা key অ্যাক্টিভেট করতে আগে Log In বা Sign Up করুন।</p>
+    <input id="wtbLoginEmail" type="email" placeholder="Email Address" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <input id="wtbLoginPass" type="password" placeholder="Password" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <div id="wtbAuthMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
+    <button onclick="submitWtbLogin()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Log In</button>
+    <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13px;">
+      <a href="javascript:void(0)" onclick="renderSignupView()" style="color:#38bdf8;">নতুন অ্যাকাউন্ট খুলুন</a>
+      <a href="javascript:void(0)" onclick="renderForgotView()" style="color:#fbbf24;">পাসওয়ার্ড ভুলে গেছেন?</a>
+    </div>
+  `;
+}
+
+function renderSignupView() {
+  document.getElementById('wtbModalBody').innerHTML = `
+    <h3 style="margin:0 0 6px;font-size:20px;">Create Account (Sign Up)</h3>
+    <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">অ্যাকাউন্টে লগইন থাকলে আপনার Pro প্ল্যান ও মেয়াদ সুরক্ষিত থাকবে।</p>
+    <input id="wtbSignName" type="text" placeholder="Full Name" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <input id="wtbSignEmail" type="email" placeholder="Email Address" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <input id="wtbSignPass" type="password" placeholder="Create Password (min 6 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <div id="wtbAuthMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
+    <button onclick="submitWtbSignup()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#10b981;color:#0f172a;font-weight:700;cursor:pointer;">Sign Up</button>
+    <p style="margin-top:12px;font-size:13px;text-align:center;"><a href="javascript:void(0)" onclick="renderLoginView()" style="color:#38bdf8;">আগে থেকেই অ্যাকাউন্ট আছে? Log In</a></p>
+  `;
+}
+
+function renderForgotView() {
+  document.getElementById('wtbModalBody').innerHTML = `
+    <h3 style="margin:0 0 6px;font-size:20px;">Reset Password</h3>
+    <p style="margin:0 0 12px;color:#94a3b8;font-size:13px;">আপনার রেজিস্টার্ড ইমেইলে ৬-সংখ্যার OTP পাঠানো হবে।</p>
+    <input id="wtbResetEmail" type="email" placeholder="Registered Email" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <button onclick="sendWtbResetOtp()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;margin-bottom:12px;">Send OTP</button>
+    <input id="wtbResetOtp" type="text" placeholder="6-digit OTP" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <input id="wtbResetNewPass" type="password" placeholder="New Password (min 6 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+    <div id="wtbAuthMsg" style="color:#fbbf24;font-size:13px;margin-bottom:8px;"></div>
+    <button onclick="confirmWtbReset()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Update Password</button>
+    <p style="margin-top:10px;font-size:13px;text-align:center;"><a href="javascript:void(0)" onclick="renderLoginView()" style="color:#38bdf8;">Log In পেজে ফিরুন</a></p>
+  `;
+}
+
+function renderDashboardView() {
+  const u = window.WTB_USER;
+  const lastAct = u.lastActivatedAt ? new Date(u.lastActivatedAt).toLocaleString('en-IN') : 'এখনো অ্যাক্টিভেট হয়নি';
+  const endDate = u.expiresAt > 0 ? new Date(u.expiresAt).toLocaleString('en-IN') : 'কোনো সক্রিয় প্ল্যান নেই';
+  const statusBadge = u.isPro
+    ? '<span style="background:#064e3b;color:#34d399;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">PRO ACTIVE</span>'
+    : '<span style="background:#7f1d1d;color:#fca5a5;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">FREE / EXPIRED</span>';
+
+  document.getElementById('wtbModalBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;">My Subscription</h3>
+      ${statusBadge}
+    </div>
+    <div style="background:#1e293b;padding:12px;border-radius:10px;font-size:13px;line-height:1.75;margin-bottom:14px;border:1px solid #334155;">
+      <div><b>Account:</b> ${u.email}</div>
+      <div><b>Last Pro Activated:</b> ${lastAct}</div>
+      <div><b>Plan End Date:</b> ${endDate}</div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:6px;">Pro Activation Key (WTB-XXXX-XXXX) দিয়ে Active বা Renew করুন:</label>
+      <div style="display:flex;gap:8px;">
+        <input id="wtbProKeyInput" type="text" placeholder="WTB-XXXX-XXXX" style="flex:1;padding:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;text-transform:uppercase;">
+        <button onclick="activateWtbKey()" style="padding:10px 14px;border:none;border-radius:8px;background:#10b981;color:#0f172a;font-weight:700;cursor:pointer;">Activate</button>
+      </div>
+      <div id="wtbKeyMsg" style="font-size:12px;margin-top:6px;color:#fbbf24;"></div>
+    </div>
+
+    <div style="border-top:1px solid #334155;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <a href="#pricing" onclick="closeWtbModal()" style="text-align:center;padding:10px;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;text-decoration:none;font-size:13px;">🔄 Renew / Buy Plan</a>
+      <button onclick="logoutWtb()" style="padding:10px;border-radius:8px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;font-size:13px;">Log Out</button>
+    </div>
+  `;
+}
+
+async function submitWtbLogin() {
+  const email = document.getElementById('wtbLoginEmail').value;
+  const password = document.getElementById('wtbLoginPass').value;
+  const res = await fetch(WTB_API + '/api/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (!data.ok) { document.getElementById('wtbAuthMsg').textContent = data.error; return; }
+  localStorage.setItem('wtb_auth_token', data.token);
+  window.WTB_USER = data.user;
+  updateAccountButton();
+  renderDashboardView();
+}
+
+async function submitWtbSignup() {
+  const name = document.getElementById('wtbSignName').value;
+  const email = document.getElementById('wtbSignEmail').value;
+  const password = document.getElementById('wtbSignPass').value;
+  const res = await fetch(WTB_API + '/api/signup', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password })
+  });
+  const data = await res.json();
+  if (!data.ok) { document.getElementById('wtbAuthMsg').textContent = data.error; return; }
+  localStorage.setItem('wtb_auth_token', data.token);
+  window.WTB_USER = data.user;
+  updateAccountButton();
+  renderDashboardView();
+}
+
+async function sendWtbResetOtp() {
+  const email = document.getElementById('wtbResetEmail').value;
+  const res = await fetch(WTB_API + '/api/forgot-password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  const data = await res.json();
+  document.getElementById('wtbAuthMsg').textContent = data.ok ? data.message : data.error;
+}
+
+async function confirmWtbReset() {
+  const email = document.getElementById('wtbResetEmail').value;
+  const otp = document.getElementById('wtbResetOtp').value;
+  const newPassword = document.getElementById('wtbResetNewPass').value;
+  const res = await fetch(WTB_API + '/api/reset-password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp, newPassword })
+  });
+  const data = await res.json();
+  if (!data.ok) { document.getElementById('wtbAuthMsg').textContent = data.error; return; }
+  alert(data.message);
+  renderLoginView();
+}
+
+async function activateWtbKey() {
+  const code = document.getElementById('wtbProKeyInput').value;
+  const res = await fetch(WTB_API + '/api/activate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getWtbToken() },
+    body: JSON.stringify({ code })
+  });
+  const data = await res.json();
+  if (!data.ok) { document.getElementById('wtbKeyMsg').textContent = data.error; return; }
+  window.WTB_USER = data.user;
+  updateAccountButton();
+  renderDashboardView();
+  alert('সফল হয়েছে! আপনার অ্যাকাউন্টে ' + data.daysAdded + ' দিনের Pro যোগ করা হয়েছে।');
+}
+
+function logoutWtb() {
+  localStorage.removeItem('wtb_auth_token');
+  window.WTB_USER = null;
+  updateAccountButton();
+  closeWtbModal();
+}
+
+window.checkWtbToolQuota = function() {
+  if (window.WTB_USER && window.WTB_USER.isPro) return true;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const key = 'wtb_free_usage_' + today;
+  const used = Number(localStorage.getItem(key) || 0);
+
+  if (used >= WTB_STANDARD_DAILY_LIMIT) {
+    alert('আজকের ফ্রি সীমা (' + WTB_STANDARD_DAILY_LIMIT + ' বার/দিন) শেষ! আনলিমিটেড ব্যবহারের জন্য Log In করে Pro Plan নিন।');
+    openWtbAccountModal();
+    return false;
+  }
+
+  localStorage.setItem(key, String(used + 1));
+  return true;
+};
+
+document.addEventListener('click', function(e) {
+  const payLink = e.target.closest('a[href*="razorpay"], a[href*="rzp.io"], a[href*="gumroad"]');
+  if (payLink && !window.WTB_USER) {
+    e.preventDefault();
+    e.stopPropagation();
+    alert('Pro Plan কেনার আগে অনুগ্রহ করে Log In বা Sign Up করুন!');
+    openWtbAccountModal();
+    return;
+  }
+
+  const trigger = e.target.closest('button, [role="button"], input[type="submit"]');
+  if (!trigger) return;
+  if (trigger.closest('#wtbAuthModal, #wtbHeaderAccountBtn, nav, .tabs, .filter-tabs, .modal, [role="dialog"]')) return;
+
+  const label = (trigger.innerText || trigger.value || '').toLowerCase();
+  const isToolAction =
+    /run|generate|convert|merge|split|compress|rotate|extract|clean|sort|remove|replace|check|count|encode|decode|format|minify|test|resize|create|process|download|apply|redact|watermark|crop|unlock|sign|fill|summarize|translate|calculate/.test(label) ||
+    Boolean(trigger.closest('[data-tool], .tool-panel, .tool-workspace, #tool-workspace, .tool-card, main'));
+
+  if (isToolAction && !window.checkWtbToolQuota()) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+}, true);
+
+document.addEventListener('DOMContentLoaded', syncWtbAccount);
+</script>
 </body>
 </html>
+
