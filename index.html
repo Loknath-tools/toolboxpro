@@ -94,6 +94,46 @@
         }
         .animate-fade-up { animation: fadeUp 0.22s ease-out forwards; }
         body.pro-active .ad-slot-container { display: none !important; }
+
+        /* Responsive hardening: keep the workspace inside narrow mobile viewports. */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+        body { min-width: 0; }
+        img, canvas, svg, video, iframe { max-width: 100%; }
+        input, select, textarea, button { max-width: 100%; }
+        #toolsGridContainer, #homeView, main { min-width: 0; width: 100%; }
+        #categoryPills { max-width: 100%; overscroll-behavior-x: contain; }
+        @media (max-width: 767px) {
+            header > div > div {
+                min-width: 0;
+                height: auto !important;
+                min-height: 64px;
+                flex-wrap: wrap;
+                row-gap: 8px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+            #brandLogoBtn { min-width: 0; max-width: 100%; }
+            #brandLogoBtn > div:last-child { min-width: 0; }
+            #wtbTopAuthBar {
+                min-width: 0;
+                max-width: calc(100vw - 100px);
+                overflow-x: auto;
+                overflow-y: hidden;
+                flex-shrink: 1;
+                scrollbar-width: none;
+            }
+            #wtbTopAuthBar::-webkit-scrollbar { display: none; }
+            #wtbTopAuthBar button { flex: 0 0 auto; }
+            #navGoProBtn { flex: 0 0 auto; }
+            main { padding-left: 12px; padding-right: 12px; }
+            .glass-card, .tool-card { min-width: 0; }
+        }
+        @media (max-width: 420px) {
+            #wtbTopAuthBar { max-width: calc(100vw - 92px); }
+            #wtbTopAuthBar button { padding-left: 7px !important; padding-right: 7px !important; }
+            #navGoProBtn { padding-left: 8px !important; padding-right: 8px !important; }
+        }
     </style>
 </head>
 <body class="app-surface text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden">
