@@ -32,7 +32,14 @@ export default {
     }
 
     // 1) Payment Webhook (Razorpay & Gumroad) -> Generate Key, Save to KV & Send Email
-    if (url.pathname === '/api/payment-webhook' && request.method === 'POST') {
+    if (url.pathname === '/api/payment-webhook') {
+      if (request.method !== 'POST') {
+        return Response.json(
+          { ok: false, error: 'Use POST method for payment webhook' },
+          { status: 405, headers: cors }
+        );
+      }
+
       try {
         // Optional shared secret check when WEBHOOK_SECRET is configured
         if (env.WEBHOOK_SECRET) {
@@ -41,7 +48,10 @@ export default {
             url.searchParams.get('secret') ||
             '';
           if (providedSecret !== env.WEBHOOK_SECRET) {
-            return Response.json({ ok: false, error: 'Unauthorized webhook' }, { status: 401, headers: cors });
+            return Response.json(
+              { ok: false, error: 'Unauthorized webhook' },
+              { status: 401, headers: cors }
+            );
           }
         }
 
@@ -64,11 +74,17 @@ export default {
         const days = resolvePlanDays(data);
 
         if (!email) {
-          return Response.json({ ok: false, error: 'Buyer email missing' }, { status: 400, headers: cors });
+          return Response.json(
+            { ok: false, error: 'Buyer email missing' },
+            { status: 400, headers: cors }
+          );
         }
 
         if (!env.PRO_CODES_KV) {
-          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
+          return Response.json(
+            { ok: false, error: 'PRO_CODES_KV binding missing' },
+            { status: 500, headers: cors }
+          );
         }
 
         const activationKey = generateRandomKey();
@@ -79,10 +95,16 @@ export default {
           createdAt: Date.now()
         }));
 
-        const emailSent = await sendProKeyEmail(env, String(email).trim(), activationKey, days);
-        return Response.json({ ok: true, sent: emailSent, days }, { headers: cors });
+        const emailResult = await sendProKeyEmail(env, String(email).trim(), activationKey, days);
+        return Response.json(
+          { ok: true, sent: emailResult.ok, resendStatus: emailResult.status, days },
+          { headers: cors }
+        );
       } catch (err) {
-        return Response.json({ ok: false, error: err.message || 'Webhook processing failed' }, { status: 500, headers: cors });
+        return Response.json(
+          { ok: false, error: err.message || 'Webhook processing failed' },
+          { status: 500, headers: cors }
+        );
       }
     }
 
@@ -90,7 +112,10 @@ export default {
     if (url.pathname === '/api/activate' && request.method === 'POST') {
       try {
         if (!env.PRO_CODES_KV) {
-          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
+          return Response.json(
+            { ok: false, error: 'PRO_CODES_KV binding missing' },
+            { status: 500, headers: cors }
+          );
         }
 
         const { code, currentExpiresAt } = await request.json();
@@ -98,12 +123,18 @@ export default {
         const raw = await env.PRO_CODES_KV.get(`key:${cleanKey}`);
 
         if (!raw) {
-          return Response.json({ ok: false, error: 'Invalid activation key.' }, { status: 400, headers: cors });
+          return Response.json(
+            { ok: false, error: 'Invalid activation key.' },
+            { status: 400, headers: cors }
+          );
         }
 
         const record = JSON.parse(raw);
         if (record.used) {
-          return Response.json({ ok: false, error: 'This activation key has already been used.' }, { status: 400, headers: cors });
+          return Response.json(
+            { ok: false, error: 'This activation key has already been used.' },
+            { status: 400, headers: cors }
+          );
         }
 
         record.used = true;
@@ -120,12 +151,17 @@ export default {
           expiresAt
         }, { headers: cors });
       } catch (err) {
-        return Response.json({ ok: false, error: err.message || 'Activation failed' }, { status: 500, headers: cors });
+        return Response.json(
+          { ok: false, error: err.message || 'Activation failed' },
+          { status: 500, headers: cors }
+        );
       }
     }
 
     // Serve static assets (index.html, etc.)
-    return env.ASSETS ? env.ASSETS.fetch(request) : new Response('World Tool Box Pro Worker Active', { status: 200 });
+    return env.ASSETS
+      ? env.ASSETS.fetch(request)
+      : new Response('World Tool Box Pro Worker Active', { status: 200 });
   }
 };
 
@@ -156,7 +192,10 @@ function resolvePlanDays(data) {
 }
 
 async function sendProKeyEmail(env, toEmail, activationKey, days) {
-  if (!env.RESEND_API_KEY || !env.FROM_EMAIL) return false;
+  if (!env.RESEND_API_KEY || !env.FROM_EMAIL) {
+    return { ok: false, status: 'missing_env' };
+  }
+
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -172,5 +211,7 @@ async function sendProKeyEmail(env, toEmail, activationKey, days) {
              <p>Open World Tool Box Pro, click <b>Go Pro</b>, paste this key, and activate or renew your plan.</p>`
     })
   });
-  return res.ok;
-}
+
+  return { ok: res.ok, status: res.status };
+              }
+          
