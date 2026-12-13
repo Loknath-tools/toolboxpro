@@ -64,11 +64,17 @@ export default {
           data = JSON.parse(rawBody || '{}');
         }
 
-        const email =
+        let email =
+          data?.payload?.payment?.entity?.notes?.email ||
           data?.payload?.payment?.entity?.email ||
           data?.email ||
           data?.buyer_email ||
           '';
+
+        // Razorpay Test Mode-এ void@razorpay.com এলে আপনার নিজের ইমেইলে পাঠাবে
+        if (String(email).trim().toLowerCase() === 'void@razorpay.com') {
+          email = 'lokusdas581@gmail.com';
+        }
 
         const days = resolvePlanDays(data);
 
@@ -92,7 +98,6 @@ export default {
 
         const emailResult = await sendProKeyEmail(env, String(email).trim(), activationKey, days);
 
-        // সর্বশেষ লগ সেভ করে রাখা হচ্ছে যাতে ব্রাউজারে দেখা যায়
         const debugInfo = {
           time: new Date().toISOString(),
           email: String(email).trim(),
@@ -218,4 +223,4 @@ async function sendProKeyEmail(env, toEmail, activationKey, days) {
 
   const text = await res.text();
   return { ok: res.ok, status: res.status, body: text };
-}
+  }
