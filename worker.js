@@ -131,7 +131,7 @@ export default {
         }
 
         const email = String(payment?.email || payment?.notes?.email || order?.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment/order notes' }, { status: 400, headers: cors });
         }
         if (!env.PRO_CODES_KV) {
