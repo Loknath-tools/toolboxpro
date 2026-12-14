@@ -31,6 +31,51 @@ export default {
       });
     }
 
+    // Safe email connectivity test: sends no activation key and creates no payment record.
+    if (url.pathname === '/api/test-email') {
+      if (request.method !== 'POST') {
+        return Response.json(
+          { ok: false, error: 'Use POST method' },
+          { status: 405, headers: cors }
+        );
+      }
+
+      if (!env.WEBHOOK_SECRET) {
+        return Response.json(
+          { ok: false, error: 'WEBHOOK_SECRET is not configured' },
+          { status: 503, headers: cors }
+        );
+      }
+
+      const providedSecret = request.headers.get('x-webhook-secret') || '';
+      if (providedSecret !== env.WEBHOOK_SECRET) {
+        return Response.json(
+          { ok: false, error: 'Unauthorized' },
+          { status: 401, headers: cors }
+        );
+      }
+
+      if (!env.RESEND_API_KEY || !env.FROM_EMAIL) {
+        return Response.json(
+          { ok: false, error: 'Email configuration missing' },
+          { status: 503, headers: cors }
+        );
+      }
+
+      try {
+        const result = await sendTestEmail(env, 'lokusdas581@gmail.com');
+        return Response.json(
+          { ok: result.ok, sent: result.ok, resendStatus: result.status },
+          { status: result.ok ? 200 : 502, headers: cors }
+        );
+      } catch (err) {
+        return Response.json(
+          { ok: false, error: 'Email provider request failed' },
+          { status: 502, headers: cors }
+        );
+      }
+    }
+
     // 1) Payment Webhook (Razorpay & Gumroad) -> Generate Key, Save to KV & Send Email
     if (url.pathname === '/api/payment-webhook') {
       if (request.method !== 'POST') {
@@ -195,6 +240,24 @@ function resolvePlanDays(data) {
   if (amountPaise >= 9900) return 30;
 
   return 30;
+}
+
+async function sendTestEmail(env, toEmail) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: env.FROM_EMAIL,
+      to: [toEmail],
+      subject: 'World Tool Box Pro - Email Test',
+      html: '<p>Your World Tool Box Pro email configuration is working.</p><p>This is a test message. No payment or activation key was created.</p>'
+    })
+  });
+
+  return { ok: res.ok, status: res.status };
 }
 
 async function sendProKeyEmail(env, toEmail, activationKey, days) {
