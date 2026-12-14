@@ -309,6 +309,97 @@
           main { padding-left:12px; padding-right:12px; }
         }
         @media(prefers-reduced-motion:reduce) { .tool-card:hover { transform:none !important; } }
+        /* WORLD TOOL BOX PRO — full premium interface */
+        :root {
+          --wtb-violet:#7667ff; --wtb-cyan:#4dd9c8; --wtb-ink:#10172b;
+          --wtb-muted:#8d9ab5; --wtb-stroke:rgba(150,166,205,.18);
+        }
+        html,body { min-height:100%; }
+        body.app-surface {
+          background:#080d1c !important; color:#edf2ff !important;
+          background-image:radial-gradient(ellipse at 50% -18%,rgba(91,81,255,.24),transparent 48%),linear-gradient(180deg,#0b1224 0%,#080d1b 55%,#080d18 100%) !important;
+          font-family:Inter,system-ui,sans-serif;
+        }
+        header.glass-nav {
+          background:rgba(8,13,28,.88) !important; border-color:rgba(145,160,199,.14) !important;
+          box-shadow:0 12px 38px rgba(0,0,0,.22) !important; backdrop-filter:blur(24px);
+        }
+        header > div { max-width:1440px !important; }
+        header > div > div { min-height:76px !important; }
+        #brandLogoBtn > div:first-child { width:46px;height:46px;border-radius:15px; }
+        #brandLogoBtn > div:last-child { line-height:1.15; }
+        #brandLogoBtn span { letter-spacing:-.035em; }
+        #wtbTopAuthBar { border:1px solid rgba(139,151,190,.22) !important;background:#111a30 !important;border-radius:14px !important; }
+        #navGoProBtn { background:linear-gradient(115deg,#7667ff,#4f9cff) !important; border:0 !important;box-shadow:0 8px 24px rgba(103,94,255,.28); }
+        main { max-width:1440px !important; margin:0 auto !important;padding:42px 28px 64px !important; }
+        #homeView > div:first-child {
+          max-width:none !important; margin:0 0 34px !important; padding:clamp(34px,6vw,76px) clamp(20px,5vw,68px) !important;
+          border:1px solid rgba(149,163,205,.18) !important;border-radius:30px !important;overflow:hidden;
+          background:radial-gradient(ellipse at 85% 8%,rgba(79,209,190,.18),transparent 35%),radial-gradient(ellipse at 8% 0%,rgba(119,103,255,.34),transparent 48%),linear-gradient(125deg,#172342 0%,#111a31 55%,#101e35 100%) !important;
+          box-shadow:0 28px 80px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.07) !important;
+          position:relative;isolation:isolate;
+        }
+        #homeView > div:first-child:after {
+          content:"77 TOOLS  •  ONE WORKSPACE";position:absolute;right:5%;bottom:13%;color:rgba(225,234,255,.12);
+          font-size:clamp(14px,2vw,22px);font-weight:900;letter-spacing:.18em;pointer-events:none;
+        }
+        #homeView > div:first-child h1 {
+          max-width:900px !important;font-size:clamp(2.3rem,5.5vw,4.8rem) !important;line-height:1.04 !important;
+          letter-spacing:-.065em !important;font-weight:850 !important;
+        }
+        #homeView > div:first-child p {max-width:720px;margin-left:auto;margin-right:auto;line-height:1.8 !important;color:#b9c5df !important;}
+        #heroSearchInput {
+          min-height:64px !important;border-radius:17px !important;padding-left:52px !important;
+          background:#f8faff !important;color:#15213b !important;border:1px solid rgba(255,255,255,.6) !important;
+          box-shadow:0 18px 45px rgba(0,0,0,.24) !important;font-size:15px !important;
+        }
+        #heroSearchInput::placeholder {color:#8390a8 !important;}
+        #heroSearchInput:focus {outline:3px solid rgba(91,217,200,.3) !important;border-color:#5bd9c8 !important;}
+        #categoryPills {justify-content:flex-start !important;flex-wrap:wrap !important;gap:10px !important;margin:0 0 25px !important;padding:0 !important;}
+        #categoryPills .cat-pill {
+          border:1px solid rgba(148,163,198,.2) !important;background:#121c32 !important;color:#bdc9e1 !important;
+          padding:12px 17px !important;border-radius:13px !important;font-size:12px !important;font-weight:750 !important;
+        }
+        #categoryPills .cat-pill.bg-emerald-500 {background:linear-gradient(115deg,#7667ff,#5d8bff) !important;color:white !important;border-color:transparent !important;box-shadow:0 8px 24px rgba(111,100,255,.26) !important;}
+        #toolsGridContainer {grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:17px !important;margin-top:22px !important;}
+        #toolsGridContainer .tool-card {
+          min-height:220px !important;padding:21px !important;border-radius:20px !important;
+          background:linear-gradient(155deg,#151f37 0%,#10192d 100%) !important;border:1px solid rgba(145,163,202,.17) !important;
+          box-shadow:0 10px 30px rgba(0,0,0,.14) !important;transition:transform .2s,border-color .2s,box-shadow .2s !important;
+        }
+        #toolsGridContainer .tool-card:hover {transform:translateY(-5px) !important;border-color:rgba(115,105,255,.7) !important;box-shadow:0 22px 42px rgba(0,0,0,.26),0 0 0 1px rgba(115,105,255,.12) !important;}
+        #toolsGridContainer .tool-card > div:first-child > div:first-child > span:first-child {
+          width:48px !important;height:48px !important;border-radius:15px !important;background:linear-gradient(140deg,rgba(118,103,255,.22),rgba(77,217,200,.12)) !important;color:#a99fff !important;border:1px solid rgba(144,131,255,.18);
+        }
+        #toolsGridContainer .tool-card h3 {font-size:15px !important;color:#f3f6ff !important;letter-spacing:-.025em !important;margin-top:5px;}
+        #toolsGridContainer .tool-card p {font-size:12px !important;line-height:1.7 !important;color:#9eabc5 !important;}
+        #toolsGridContainer .tool-card button {background:linear-gradient(110deg,#7062f5,#4b8eea) !important;border-radius:12px !important;padding:12px !important;box-shadow:0 7px 18px rgba(87,99,235,.16);}
+        .glass-card {background:#121c32 !important;border-color:rgba(145,163,202,.17) !important;box-shadow:0 12px 35px rgba(0,0,0,.16) !important;}
+        .ad-slot-container {background:#111a2d !important;border-color:rgba(145,163,202,.2) !important;border-radius:16px !important;color:#8f9db8 !important;}
+        footer {background:#070b16 !important;border-color:rgba(145,163,202,.15) !important;color:#8391ad !important;padding-top:28px !important;padding-bottom:28px !important;}
+        button,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+        button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline:3px solid rgba(91,217,200,.42) !important;outline-offset:2px;}
+        @media(max-width:1100px) {#toolsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}main{padding-left:22px !important;padding-right:22px !important;}}
+        @media(max-width:760px) {
+          main{padding:24px 14px 42px !important;}
+          header > div > div{min-height:66px !important;}
+          #homeView > div:first-child{padding:36px 18px 32px !important;border-radius:23px !important;}
+          #homeView > div:first-child h1{font-size:clamp(2rem,9vw,3.1rem) !important;}
+          #homeView > div:first-child:after{font-size:11px;right:18px;bottom:12px;}
+          #heroSearchInput{min-height:58px !important;font-size:13px !important;}
+          #categoryPills{flex-wrap:nowrap !important;overflow-x:auto !important;justify-content:flex-start !important;padding:2px 0 12px !important;}
+          #categoryPills .cat-pill{flex:0 0 auto;}
+          #toolsGridContainer{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:11px !important;}
+          #toolsGridContainer .tool-card{min-height:205px !important;padding:14px !important;border-radius:16px !important;}
+          #toolsGridContainer .tool-card h3{font-size:13px !important;}
+          #toolsGridContainer .tool-card p{font-size:11px !important;}
+          #toolsGridContainer .tool-card button{font-size:11px !important;padding:10px 7px !important;}
+        }
+        @media(max-width:390px) {
+          #toolsGridContainer{grid-template-columns:1fr !important;}
+          #toolsGridContainer .tool-card{min-height:0 !important;}
+        }
+        @media(prefers-reduced-motion:reduce) {#toolsGridContainer .tool-card:hover{transform:none !important;}}
     </style>
 </head>
 <body class="app-surface text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden">
