@@ -76,86 +76,92 @@ export default {
       }
     }
 
-    // 1) Payment Webhook (Razorpay & Gumroad) -> Generate Key, Save to KV & Send Email
+    // Verified Razorpay payment webhook. Gumroad is intentionally rejected until
+    // its Ping is verified against Gumroad's sale API; never trust an unsigned sale payload.
     if (url.pathname === '/api/payment-webhook') {
       if (request.method !== 'POST') {
-        return Response.json(
-          { ok: false, error: 'Use POST method for payment webhook' },
-          { status: 405, headers: cors }
-        );
+        return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
       }
 
       try {
-        if (env.WEBHOOK_SECRET) {
-          const providedSecret =
-            request.headers.get('x-webhook-secret') ||
-            url.searchParams.get('secret') ||
-            '';
-          if (providedSecret !== env.WEBHOOK_SECRET) {
-            return Response.json(
-              { ok: false, error: 'Unauthorized webhook' },
-              { status: 401, headers: cors }
-            );
-          }
-        }
-
         const rawBody = await request.text();
-        let data = {};
         const contentType = request.headers.get('content-type') || '';
+        let data = {};
 
         if (contentType.includes('application/x-www-form-urlencoded')) {
           const params = new URLSearchParams(rawBody);
           for (const [k, v] of params.entries()) data[k] = v;
-        } else {
-          data = JSON.parse(rawBody || '{}');
-        }
-
-        let email =
-          data?.payload?.payment?.entity?.notes?.email ||
-          data?.payload?.payment?.entity?.email ||
-          data?.email ||
-          data?.buyer_email ||
-          '';
-
-        if (String(email).trim().toLowerCase() === 'void@razorpay.com') {
-          email = 'lokusdas581@gmail.com';
-        }
-
-        const days = resolvePlanDays(data);
-
-        if (!email) {
           return Response.json(
-            { ok: false, error: 'Buyer email missing' },
-            { status: 400, headers: cors }
+            { ok: false, error: 'Gumroad fulfilment is not enabled until sale verification is configured' },
+            { status: 503, headers: cors }
           );
         }
 
+        if (!env.RAZORPAY_WEBHOOK_SECRET) {
+          return Response.json({ ok: false, error: 'Razorpay webhook secret is not configured' }, { status: 503, headers: cors });
+        }
+
+        const signature = request.headers.get('x-razorpay-signature') || '';
+        if (!/^[a-f0-9]{64}$/i.test(signature)) {
+          return Response.json({ ok: false, error: 'Invalid webhook signature' }, { status: 401, headers: cors });
+        }
+
+        const key = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(env.RAZORPAY_WEBHOOK_SECRET),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
+        const expected = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+        if (!constantTimeEqual(expected, signature.toLowerCase())) {
+          return Response.json({ ok: false, error: 'Webhook signature mismatch' }, { status: 401, headers: cors });
+        }
+
+        data = JSON.parse(rawBody || '{}');
+        if (data.event !== 'payment.captured' && data.event !== 'order.paid') {
+          return Response.json({ ok: true, ignored: true, event: data.event || 'unknown' }, { headers: cors });
+        }
+
+        const payment = data?.payload?.payment?.entity;
+        const order = data?.payload?.order?.entity;
+        if (data.event === 'payment.captured' && (!payment || payment.status !== 'captured' || payment.captured !== true)) {
+          return Response.json({ ok: true, ignored: true }, { headers: cors });
+        }
+
+        const email = String(payment?.email || payment?.notes?.email || order?.notes?.email || '').trim().toLowerCase();
+        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment/order notes' }, { status: 400, headers: cors });
+        }
         if (!env.PRO_CODES_KV) {
-          return Response.json(
-            { ok: false, error: 'PRO_CODES_KV binding missing' },
-            { status: 500, headers: cors }
-          );
+          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
         }
 
+        const eventId = request.headers.get('x-razorpay-event-id') || '';
+        const paymentId = payment?.id || order?.id || '';
+        if (!eventId || !paymentId) {
+          return Response.json({ ok: false, error: 'Razorpay event/payment ID missing' }, { status: 400, headers: cors });
+        }
+
+        const eventKey = `payment:razorpay:event:${eventId}`;
+        const prior = await env.PRO_CODES_KV.get(eventKey);
+        if (prior) return Response.json({ ok: true, duplicate: true }, { headers: cors });
+
+        const amountPaise = Number(payment?.amount || order?.amount_paid || 0);
+        const days = resolveRazorpayPlanDays(payment, order, amountPaise);
         const activationKey = generateRandomKey();
         await env.PRO_CODES_KV.put(`key:${activationKey}`, JSON.stringify({
-          email: String(email).trim().toLowerCase(),
-          days,
-          used: false,
-          createdAt: Date.now()
+          email, days, used: false, createdAt: Date.now(), provider: 'razorpay', paymentId
         }));
-
-        const emailResult = await sendProKeyEmail(env, String(email).trim(), activationKey, days);
-
-        return Response.json(
-          { ok: true, sent: emailResult.ok, resendStatus: emailResult.status, days },
-          { headers: cors }
-        );
+        const emailResult = await sendProKeyEmail(env, email, activationKey, days);
+        if (!emailResult.ok) {
+          return Response.json({ ok: false, error: 'Payment verified and key saved, but email delivery failed; retry required', resendStatus: emailResult.status }, { status: 502, headers: cors });
+        }
+        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ paymentId, activationKey, processedAt: Date.now() }));
+        return Response.json({ ok: true, sent: true, days }, { headers: cors });
       } catch (err) {
-        return Response.json(
-          { ok: false, error: err.message || 'Webhook processing failed' },
-          { status: 500, headers: cors }
-        );
+        return Response.json({ ok: false, error: 'Webhook processing failed' }, { status: 500, headers: cors });
       }
     }
 
@@ -223,6 +229,25 @@ function generateRandomKey() {
   let part = '';
   for (let i = 0; i < 8; i++) part += chars[buf[i] % chars.length];
   return `WTB-${part.slice(0, 4)}-${part.slice(4)}`;
+}
+
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function resolveRazorpayPlanDays(payment, order, amountPaise) {
+  const explicit = Number(payment?.notes?.days || order?.notes?.days || 0);
+  if (explicit === 30 || explicit === 365) return explicit;
+  const plan = String(payment?.notes?.plan || order?.notes?.plan || '').toLowerCase();
+  if (plan === 'yearly' || plan === 'annual') return 365;
+  if (plan === 'monthly' || plan === 'month') return 30;
+  // Configure the exact monthly/yearly amounts in Razorpay notes for reliable plan selection.
+  if (amountPaise >= 69900) return 365;
+  if (amountPaise >= 9900) return 30;
+  throw new Error('Unrecognized plan amount; set notes.plan or notes.days');
 }
 
 function resolvePlanDays(data) {
