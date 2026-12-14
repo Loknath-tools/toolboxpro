@@ -76,6 +76,39 @@ export default {
       }
     }
 
+    // Test-only Razorpay webhook: verifies signatures but NEVER issues activation keys.
+    if (url.pathname === '/api/payment-webhook-test') {
+      if (request.method !== 'POST') {
+        return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
+      }
+      try {
+        if (!env.RAZORPAY_TEST_WEBHOOK_SECRET) {
+          return Response.json({ ok: false, error: 'Razorpay test webhook secret is not configured' }, { status: 503, headers: cors });
+        }
+        const rawBody = await request.text();
+        const signature = request.headers.get('x-razorpay-signature') || '';
+        if (!/^[a-f0-9]{64}$/i.test(signature)) {
+          return Response.json({ ok: false, error: 'Invalid webhook signature' }, { status: 401, headers: cors });
+        }
+        const key = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(env.RAZORPAY_TEST_WEBHOOK_SECRET),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
+        const expected = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+        if (!constantTimeEqual(expected, signature.toLowerCase())) {
+          return Response.json({ ok: false, error: 'Test webhook signature mismatch' }, { status: 401, headers: cors });
+        }
+        const data = JSON.parse(rawBody || '{}');
+        return Response.json({ ok: true, test: true, keyIssued: false, event: data.event || 'unknown' }, { headers: cors });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Test webhook verification failed' }, { status: 400, headers: cors });
+      }
+    }
+
     // Verified Razorpay payment webhook. Gumroad is intentionally rejected until
     // its Ping is verified against Gumroad's sale API; never trust an unsigned sale payload.
     if (url.pathname === '/api/payment-webhook') {
