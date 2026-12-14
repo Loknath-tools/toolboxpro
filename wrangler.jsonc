@@ -11,13 +11,5 @@
       "binding": "PRO_CODES_KV",
       "id": "801f8ce3ab7a48a7af02b44892d98a88"
     }
-  ],
-  "preview": {
-    "kv_namespaces": [
-      {
-        "binding": "PRO_CODES_KV",
-        "id": "fb95a0ddadbc4f508c4328e8a7f98f73"
-      }
-    ]
-  }
+  ]
 }
