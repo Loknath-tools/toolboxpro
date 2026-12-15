@@ -116,7 +116,7 @@ export default {
           return Response.json({ ok: true, test: true, ignored: true, reason: 'Payment is not captured' }, { headers: cors });
         }
         const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment' }, { status: 400, headers: cors });
         }
         const eventId = request.headers.get('x-razorpay-event-id') || '';
