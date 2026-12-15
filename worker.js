@@ -239,6 +239,47 @@ export default {
         }
 
         const data = JSON.parse(rawBody || '{}');
+
+        // Revoke the key for a successfully refunded Razorpay payment.
+        // Both payment.refunded and refund.processed are handled; signature is verified above.
+        if (data.event === 'payment.refunded' || data.event === 'refund.processed') {
+          const payment = data?.payload?.payment?.entity;
+          const refund = data?.payload?.refund?.entity;
+          const paymentId = String(payment?.id || refund?.payment_id || '');
+          if (!paymentId) {
+            return Response.json({ ok: false, error: 'Refund payment ID missing' }, { status: 400, headers: cors });
+          }
+          const refundEventId = request.headers.get('x-razorpay-event-id') || '';
+          if (!refundEventId) {
+            return Response.json({ ok: false, error: 'Razorpay event ID missing' }, { status: 400, headers: cors });
+          }
+          const refundEventKey = 'payment:razorpay:refund:event:' + refundEventId;
+          if (await env.PRO_CODES_KV.get(refundEventKey)) {
+            return Response.json({ ok: true, duplicate: true, revoked: true }, { headers: cors });
+          }
+          const paymentKey = 'payment:razorpay:id:' + paymentId;
+          const paymentRecord = await env.PRO_CODES_KV.get(paymentKey, 'json');
+          if (!paymentRecord?.activationKey) {
+            await env.PRO_CODES_KV.put(refundEventKey, JSON.stringify({ paymentId, processedAt: Date.now(), noKeyFound: true }));
+            return Response.json({ ok: true, revoked: false, reason: 'No issued key found for this payment' }, { headers: cors });
+          }
+          const keyStorageKey = 'key:' + paymentRecord.activationKey;
+          const keyRaw = await env.PRO_CODES_KV.get(keyStorageKey);
+          if (keyRaw) {
+            const keyRecord = JSON.parse(keyRaw);
+            keyRecord.revoked = true;
+            keyRecord.revokedAt = Date.now();
+            keyRecord.revokeReason = 'razorpay_refund';
+            await env.PRO_CODES_KV.put(keyStorageKey, JSON.stringify(keyRecord));
+          }
+          paymentRecord.revoked = true;
+          paymentRecord.revokedAt = Date.now();
+          paymentRecord.revokeReason = 'razorpay_refund';
+          await env.PRO_CODES_KV.put(paymentKey, JSON.stringify(paymentRecord));
+          await env.PRO_CODES_KV.put(refundEventKey, JSON.stringify({ paymentId, processedAt: Date.now(), revoked: true }));
+          return Response.json({ ok: true, revoked: true, keyRevoked: true }, { headers: cors });
+        }
+
         // Only payment.captured contains the verified payment object needed for fulfilment.
         if (data.event !== 'payment.captured') {
           return Response.json({ ok: true, ignored: true, event: data.event || 'unknown' }, { headers: cors });
@@ -311,6 +352,12 @@ export default {
         }
 
         const record = JSON.parse(raw);
+        if (record.revoked) {
+          return Response.json(
+            { ok: false, error: 'This activation key has been revoked because the payment was refunded.' },
+            { status: 400, headers: cors }
+          );
+        }
         if (record.testOnly) {
           return Response.json(
             { ok: false, error: 'This is a Test Mode key and cannot activate live Premium access.' },
