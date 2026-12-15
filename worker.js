@@ -76,7 +76,8 @@ export default {
       }
     }
 
-    // Test-only Razorpay webhook: verifies signatures but NEVER issues activation keys.
+    // Test-mode Razorpay webhook: validates signature, issues a clearly test-only key,
+    // and emails it. Test-only keys are rejected by /api/activate and cannot grant live access.
     if (url.pathname === '/api/payment-webhook-test') {
       if (request.method !== 'POST') {
         return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
@@ -84,6 +85,9 @@ export default {
       try {
         if (!env.RAZORPAY_TEST_WEBHOOK_SECRET) {
           return Response.json({ ok: false, error: 'Razorpay test webhook secret is not configured' }, { status: 503, headers: cors });
+        }
+        if (!env.PRO_CODES_KV || !env.RESEND_API_KEY || !env.FROM_EMAIL) {
+          return Response.json({ ok: false, error: 'Test key or email configuration missing' }, { status: 503, headers: cors });
         }
         const rawBody = await request.text();
         const signature = request.headers.get('x-razorpay-signature') || '';
@@ -102,10 +106,43 @@ export default {
         if (!constantTimeEqual(expected, signature.toLowerCase())) {
           return Response.json({ ok: false, error: 'Test webhook signature mismatch' }, { status: 401, headers: cors });
         }
+
         const data = JSON.parse(rawBody || '{}');
-        return Response.json({ ok: true, test: true, keyIssued: false, event: data.event || 'unknown' }, { headers: cors });
+        if (data.event !== 'payment.captured') {
+          return Response.json({ ok: true, test: true, ignored: true, event: data.event || 'unknown' }, { headers: cors });
+        }
+        const payment = data?.payload?.payment?.entity;
+        if (!payment || payment.status !== 'captured' || payment.captured !== true) {
+          return Response.json({ ok: true, test: true, ignored: true, reason: 'Payment is not captured' }, { headers: cors });
+        }
+        const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment' }, { status: 400, headers: cors });
+        }
+        const eventId = request.headers.get('x-razorpay-event-id') || '';
+        const paymentId = String(payment.id || '');
+        if (!eventId || !paymentId) {
+          return Response.json({ ok: false, error: 'Razorpay event/payment ID missing' }, { status: 400, headers: cors });
+        }
+        const eventKey = `payment:razorpay:test:event:${eventId}`;
+        const prior = await env.PRO_CODES_KV.get(eventKey);
+        if (prior) return Response.json({ ok: true, test: true, duplicate: true }, { headers: cors });
+
+        const amountPaise = Number(payment.amount || 0);
+        const days = resolveRazorpayPlanDays(payment, null, amountPaise);
+        const activationKey = generateRandomKey();
+        await env.PRO_CODES_KV.put(`key:${activationKey}`, JSON.stringify({
+          email, days, used: false, testOnly: true, createdAt: Date.now(),
+          provider: 'razorpay_test', paymentId
+        }));
+        const emailResult = await sendProKeyEmail(env, email, activationKey, days);
+        if (!emailResult.ok) {
+          return Response.json({ ok: false, test: true, keyIssued: true, emailSent: false, error: 'Test key saved but email delivery failed; retry required', resendStatus: emailResult.status }, { status: 502, headers: cors });
+        }
+        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ paymentId, activationKey, processedAt: Date.now() }));
+        return Response.json({ ok: true, test: true, keyIssued: true, emailSent: true, days }, { headers: cors });
       } catch (err) {
-        return Response.json({ ok: false, error: 'Test webhook verification failed' }, { status: 400, headers: cors });
+        return Response.json({ ok: false, test: true, error: 'Test webhook processing failed' }, { status: 500, headers: cors });
       }
     }
 
@@ -220,6 +257,12 @@ export default {
         }
 
         const record = JSON.parse(raw);
+        if (record.testOnly) {
+          return Response.json(
+            { ok: false, error: 'This is a Test Mode key and cannot activate live Premium access.' },
+            { status: 400, headers: cors }
+          );
+        }
         if (record.used) {
           return Response.json(
             { ok: false, error: 'This activation key has already been used.' },
