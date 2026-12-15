@@ -13,7 +13,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Webhook-Secret, X-Razorpay-Signature'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Webhook-Secret, X-Razorpay-Signature'
     };
 
     if (request.method === 'OPTIONS') {
