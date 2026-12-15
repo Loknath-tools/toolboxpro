@@ -349,7 +349,7 @@ export default {
       try {
         const { name, email, password } = await request.json();
         const cleanEmail = String(email || '').trim().toLowerCase();
-        if (!name || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(cleanEmail) || String(password || '').length < 8) {
+        if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || String(password || '').length < 8) {
           return Response.json({ ok:false, error:'Enter a valid email and password of at least 8 characters.' }, {status:400,headers:cors});
         }
         const accountKey = 'account:' + cleanEmail;
