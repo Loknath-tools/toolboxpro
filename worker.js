@@ -189,7 +189,7 @@ export default {
         if (env.GUMROAD_YEARLY_PRODUCT_ID && productId === env.GUMROAD_YEARLY_PRODUCT_ID) days = 365;
         if (!days) return Response.json({ ok: false, error: 'Verified product is not mapped to a subscription plan' }, { status: 422, headers: cors });
         const email = String(sale.email || '').trim().toLowerCase();
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'Verified buyer email missing' }, { status: 400, headers: cors });
         }
         const eventKey = 'payment:gumroad:sale:' + saleId;
