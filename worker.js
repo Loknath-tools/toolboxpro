@@ -213,30 +213,18 @@ export default {
       if (request.method !== 'POST') {
         return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
       }
-
       try {
-        const rawBody = await request.text();
-        const contentType = request.headers.get('content-type') || '';
-        let data = {};
-
-        if (contentType.includes('application/x-www-form-urlencoded')) {
-          const params = new URLSearchParams(rawBody);
-          for (const [k, v] of params.entries()) data[k] = v;
-          return Response.json(
-            { ok: false, error: 'Gumroad fulfilment is not enabled until sale verification is configured' },
-            { status: 503, headers: cors }
-          );
-        }
-
         if (!env.RAZORPAY_WEBHOOK_SECRET) {
           return Response.json({ ok: false, error: 'Razorpay webhook secret is not configured' }, { status: 503, headers: cors });
         }
-
+        if (!env.PRO_CODES_KV || !env.RESEND_API_KEY || !env.FROM_EMAIL) {
+          return Response.json({ ok: false, error: 'Key or email configuration missing' }, { status: 503, headers: cors });
+        }
+        const rawBody = await request.text();
         const signature = request.headers.get('x-razorpay-signature') || '';
         if (!/^[a-f0-9]{64}$/i.test(signature)) {
           return Response.json({ ok: false, error: 'Invalid webhook signature' }, { status: 401, headers: cors });
         }
-
         const key = await crypto.subtle.importKey(
           'raw',
           new TextEncoder().encode(env.RAZORPAY_WEBHOOK_SECRET),
@@ -250,49 +238,54 @@ export default {
           return Response.json({ ok: false, error: 'Webhook signature mismatch' }, { status: 401, headers: cors });
         }
 
-        data = JSON.parse(rawBody || '{}');
-        if (data.event !== 'payment.captured' && data.event !== 'order.paid') {
+        const data = JSON.parse(rawBody || '{}');
+        // Only payment.captured contains the verified payment object needed for fulfilment.
+        if (data.event !== 'payment.captured') {
           return Response.json({ ok: true, ignored: true, event: data.event || 'unknown' }, { headers: cors });
         }
-
         const payment = data?.payload?.payment?.entity;
-        const order = data?.payload?.order?.entity;
-        if (data.event === 'payment.captured' && (!payment || payment.status !== 'captured' || payment.captured !== true)) {
-          return Response.json({ ok: true, ignored: true }, { headers: cors });
+        if (!payment || payment.status !== 'captured' || payment.captured !== true || !payment.id) {
+          return Response.json({ ok: true, ignored: true, reason: 'Payment is not captured' }, { headers: cors });
         }
-
-        const email = String(payment?.email || payment?.notes?.email || order?.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment/order notes' }, { status: 400, headers: cors });
-        }
-        if (!env.PRO_CODES_KV) {
-          return Response.json({ ok: false, error: 'PRO_CODES_KV binding missing' }, { status: 500, headers: cors });
+        const paymentId = String(payment.id);
+        const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
+        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment; add buyer email to payment notes or collect it in checkout' }, { status: 400, headers: cors });
         }
 
         const eventId = request.headers.get('x-razorpay-event-id') || '';
-        const paymentId = payment?.id || order?.id || '';
-        if (!eventId || !paymentId) {
-          return Response.json({ ok: false, error: 'Razorpay event/payment ID missing' }, { status: 400, headers: cors });
+        if (!eventId) {
+          return Response.json({ ok: false, error: 'Razorpay event ID missing' }, { status: 400, headers: cors });
+        }
+        const eventKey = 'payment:razorpay:event:' + eventId;
+        if (await env.PRO_CODES_KV.get(eventKey)) {
+          return Response.json({ ok: true, duplicate: true }, { headers: cors });
         }
 
-        const eventKey = `payment:razorpay:event:${eventId}`;
-        const prior = await env.PRO_CODES_KV.get(eventKey);
-        if (prior) return Response.json({ ok: true, duplicate: true }, { headers: cors });
+        // Use one stable record per payment ID so webhook retries cannot create multiple keys.
+        const paymentKey = 'payment:razorpay:id:' + paymentId;
+        let paymentRecord = await env.PRO_CODES_KV.get(paymentKey, 'json');
+        if (!paymentRecord) {
+          const amountPaise = Number(payment.amount || 0);
+          const days = resolveRazorpayPlanDays(payment, null, amountPaise);
+          const activationKey = generateRandomKey();
+          paymentRecord = { email, days, activationKey, paymentId, provider: 'razorpay', createdAt: Date.now() };
+          await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
+            email, days, used: false, createdAt: paymentRecord.createdAt, provider: 'razorpay', paymentId
+          }));
+          await env.PRO_CODES_KV.put(paymentKey, JSON.stringify(paymentRecord));
+        } else if (paymentRecord.email !== email) {
+          return Response.json({ ok: false, error: 'Payment ID is already associated with a different buyer email' }, { status: 409, headers: cors });
+        }
 
-        const amountPaise = Number(payment?.amount || order?.amount_paid || 0);
-        const days = resolveRazorpayPlanDays(payment, order, amountPaise);
-        const activationKey = generateRandomKey();
-        await env.PRO_CODES_KV.put(`key:${activationKey}`, JSON.stringify({
-          email, days, used: false, createdAt: Date.now(), provider: 'razorpay', paymentId
-        }));
-        const emailResult = await sendProKeyEmail(env, email, activationKey, days);
+        const emailResult = await sendProKeyEmail(env, paymentRecord.email, paymentRecord.activationKey, paymentRecord.days);
         if (!emailResult.ok) {
-          return Response.json({ ok: false, error: 'Payment verified and key saved, but email delivery failed; retry required', resendStatus: emailResult.status }, { status: 502, headers: cors });
+          return Response.json({ ok: false, keyIssued: true, emailSent: false, error: 'Payment verified and key saved; email delivery failed. Razorpay retry can resend the same key.', resendStatus: emailResult.status }, { status: 502, headers: cors });
         }
-        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ paymentId, activationKey, processedAt: Date.now() }));
-        return Response.json({ ok: true, sent: true, days }, { headers: cors });
+        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ paymentId, processedAt: Date.now() }));
+        return Response.json({ ok: true, keyIssued: true, emailSent: true, days: paymentRecord.days }, { headers: cors });
       } catch (err) {
-        return Response.json({ ok: false, error: 'Webhook processing failed' }, { status: 500, headers: cors });
+        return Response.json({ ok: false, error: err.message || 'Razorpay webhook processing failed' }, { status: 500, headers: cors });
       }
     }
 
