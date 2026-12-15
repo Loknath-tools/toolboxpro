@@ -276,8 +276,22 @@ export default {
           paymentRecord.revokedAt = Date.now();
           paymentRecord.revokeReason = 'razorpay_refund';
           await env.PRO_CODES_KV.put(paymentKey, JSON.stringify(paymentRecord));
-          await env.PRO_CODES_KV.put(refundEventKey, JSON.stringify({ paymentId, processedAt: Date.now(), revoked: true }));
-          return Response.json({ ok: true, revoked: true, keyRevoked: true }, { headers: cors });
+          let accountRevoked = false;
+          if (paymentRecord.accountEmail) {
+            const accountKey = 'account:' + paymentRecord.accountEmail;
+            const account = await env.PRO_CODES_KV.get(accountKey, 'json');
+            if (account) {
+              account.subscriptions = (account.subscriptions || []).map(sub =>
+                sub.paymentId === paymentId ? {...sub, revoked:true, revokedAt:Date.now(), revokeReason:'razorpay_refund'} : sub
+              );
+              account.expiresAt = Math.max(Date.now(), ...account.subscriptions.filter(sub=>!sub.revoked).map(sub=>sub.endsAt));
+              account.isPro = account.expiresAt > Date.now();
+              await env.PRO_CODES_KV.put(accountKey, JSON.stringify(account));
+              accountRevoked = true;
+            }
+          }
+          await env.PRO_CODES_KV.put(refundEventKey, JSON.stringify({ paymentId, processedAt: Date.now(), revoked: true, accountRevoked }));
+          return Response.json({ ok: true, revoked: true, keyRevoked: true, accountRevoked }, { headers: cors });
         }
 
         // Only payment.captured contains the verified payment object needed for fulfilment.
@@ -330,66 +344,82 @@ export default {
       }
     }
 
-    // 2) Activate or Renew Key from Website
+    // Account APIs: server-authoritative subscription state.
+    if (url.pathname === '/api/signup' && request.method === 'POST') {
+      try {
+        const { name, email, password } = await request.json();
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        if (!name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail) || String(password || '').length < 8) {
+          return Response.json({ ok:false, error:'Enter a valid email and password of at least 8 characters.' }, {status:400,headers:cors});
+        }
+        const accountKey = 'account:' + cleanEmail;
+        if (await env.PRO_CODES_KV.get(accountKey)) return Response.json({ok:false,error:'Account already exists. Please log in.'},{status:409,headers:cors});
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const passwordHash = await hashPassword(password, salt);
+        const user = { name:String(name).trim().slice(0,80), email:cleanEmail, salt:bytesToHex(salt), passwordHash, subscriptions:[], createdAt:Date.now() };
+        await env.PRO_CODES_KV.put(accountKey, JSON.stringify(user));
+        const token = await createAccountToken(env, cleanEmail);
+        return Response.json({ok:true,token,user:publicAccount(user)},{headers:cors});
+      } catch (_) { return Response.json({ok:false,error:'Signup failed.'},{status:500,headers:cors}); }
+    }
+
+    if (url.pathname === '/api/login' && request.method === 'POST') {
+      try {
+        const { email, password } = await request.json();
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        const user = await env.PRO_CODES_KV.get('account:' + cleanEmail, 'json');
+        if (!user || !await verifyPassword(password || '', user)) return Response.json({ok:false,error:'Invalid email or password.'},{status:401,headers:cors});
+        const token = await createAccountToken(env, cleanEmail);
+        return Response.json({ok:true,token,user:publicAccount(user)},{headers:cors});
+      } catch (_) { return Response.json({ok:false,error:'Login failed.'},{status:500,headers:cors}); }
+    }
+
+    if (url.pathname === '/api/me' && request.method === 'GET') {
+      const email = await accountEmailFromRequest(request, env);
+      if (!email) return Response.json({ok:false,error:'Please log in again.'},{status:401,headers:cors});
+      const user = await env.PRO_CODES_KV.get('account:' + email, 'json');
+      if (!user) return Response.json({ok:false,error:'Account not found.'},{status:404,headers:cors});
+      return Response.json({ok:true,user:publicAccount(user)},{headers:cors});
+    }
+
+    // Activate a one-time key against the logged-in account; expiry is server authoritative.
     if (url.pathname === '/api/activate' && request.method === 'POST') {
       try {
-        if (!env.PRO_CODES_KV) {
-          return Response.json(
-            { ok: false, error: 'PRO_CODES_KV binding missing' },
-            { status: 500, headers: cors }
-          );
-        }
-
-        const { code, currentExpiresAt } = await request.json();
+        if (!env.PRO_CODES_KV) return Response.json({ok:false,error:'PRO_CODES_KV binding missing'},{status:500,headers:cors});
+        const email = await accountEmailFromRequest(request, env);
+        if (!email) return Response.json({ok:false,error:'Please log in before activating a key.'},{status:401,headers:cors});
+        const userKey = 'account:' + email;
+        const user = await env.PRO_CODES_KV.get(userKey, 'json');
+        if (!user) return Response.json({ok:false,error:'Account not found.'},{status:404,headers:cors});
+        const { code } = await request.json();
         const cleanKey = String(code || '').trim().toUpperCase();
-        const raw = await env.PRO_CODES_KV.get(`key:${cleanKey}`);
-
-        if (!raw) {
-          return Response.json(
-            { ok: false, error: 'Invalid activation key.' },
-            { status: 400, headers: cors }
-          );
-        }
-
+        const keyStorage = 'key:' + cleanKey;
+        const raw = await env.PRO_CODES_KV.get(keyStorage);
+        if (!raw) return Response.json({ok:false,error:'Invalid activation key.'},{status:400,headers:cors});
         const record = JSON.parse(raw);
-        if (record.revoked) {
-          return Response.json(
-            { ok: false, error: 'This activation key has been revoked because the payment was refunded.' },
-            { status: 400, headers: cors }
-          );
+        if (record.revoked) return Response.json({ok:false,error:'This activation key has been revoked because the payment was refunded.'},{status:400,headers:cors});
+        if (record.testOnly) return Response.json({ok:false,error:'Test Mode keys cannot activate live Premium.'},{status:400,headers:cors});
+        if (record.used) return Response.json({ok:false,error:'This activation key has already been used.'},{status:400,headers:cors});
+        if (String(record.email || '').toLowerCase() !== email) return Response.json({ok:false,error:'This key belongs to a different email address. Log in with the purchaser email.'},{status:403,headers:cors});
+        const now = Date.now();
+        const subscriptions = Array.isArray(user.subscriptions) ? user.subscriptions : [];
+        const activeEnds = subscriptions.filter(x=>!x.revoked && x.endsAt>now).map(x=>x.endsAt);
+        const startsAt = Math.max(now, ...activeEnds);
+        const endsAt = startsAt + Number(record.days) * 86400000;
+        record.used = true; record.usedAt = now; record.accountEmail = email; record.subscriptionStart = startsAt; record.subscriptionEnd = endsAt;
+        user.subscriptions = subscriptions.concat([{paymentId:record.paymentId || record.saleId || cleanKey, key:cleanKey, startsAt, endsAt, revoked:false, provider:record.provider || 'manual'}]);
+        user.expiresAt = Math.max(now, ...user.subscriptions.filter(x=>!x.revoked).map(x=>x.endsAt));
+        user.isPro = user.expiresAt > now;
+        user.lastActivatedAt = now;
+        await env.PRO_CODES_KV.put(keyStorage, JSON.stringify(record));
+        await env.PRO_CODES_KV.put(userKey, JSON.stringify(user));
+        if (record.paymentId && record.provider === 'razorpay') {
+          const pk='payment:razorpay:id:'+record.paymentId;
+          const pr=await env.PRO_CODES_KV.get(pk,'json');
+          if(pr){pr.accountEmail=email;pr.activationKey=cleanKey;await env.PRO_CODES_KV.put(pk,JSON.stringify(pr));}
         }
-        if (record.testOnly) {
-          return Response.json(
-            { ok: false, error: 'This is a Test Mode key and cannot activate live Premium access.' },
-            { status: 400, headers: cors }
-          );
-        }
-        if (record.used) {
-          return Response.json(
-            { ok: false, error: 'This activation key has already been used.' },
-            { status: 400, headers: cors }
-          );
-        }
-
-        record.used = true;
-        record.usedAt = Date.now();
-        await env.PRO_CODES_KV.put(`key:${cleanKey}`, JSON.stringify(record));
-
-        const baseTime = Math.max(Date.now(), Number(currentExpiresAt) || 0);
-        const expiresAt = baseTime + record.days * 24 * 60 * 60 * 1000;
-
-        return Response.json({
-          ok: true,
-          email: record.email,
-          daysAdded: record.days,
-          expiresAt
-        }, { headers: cors });
-      } catch (err) {
-        return Response.json(
-          { ok: false, error: err.message || 'Activation failed' },
-          { status: 500, headers: cors }
-        );
-      }
+        return Response.json({ok:true,user:publicAccount(user),daysAdded:record.days,expiresAt:user.expiresAt},{headers:cors});
+      } catch (_) { return Response.json({ok:false,error:'Activation failed.'},{status:500,headers:cors}); }
     }
 
     // Serve static assets (index.html, etc.)
@@ -485,3 +515,38 @@ async function sendProKeyEmail(env, toEmail, activationKey, days) {
 
   return { ok: res.ok, status: res.status };
     }
+
+async function hashPassword(password, saltBytes) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:120000,hash:'SHA-256'},key,256);
+  return bytesToHex(new Uint8Array(bits));
+}
+function bytesToHex(bytes) { return [...bytes].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function verifyPassword(password, user) {
+  try { return constantTimeEqual(await hashPassword(password, hexToBytes(user.salt)), user.passwordHash); } catch (_) { return false; }
+}
+function hexToBytes(hex) { return new Uint8Array((hex.match(/.{1,2}/g)||[]).map(x=>parseInt(x,16))); }
+async function createAccountToken(env,email) {
+  if(!env.WEBHOOK_SECRET) throw new Error('Auth signing secret missing');
+  const payload=btoa(JSON.stringify({sub:email,exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
+  return payload+'.'+bytesToHex(new Uint8Array(sig));
+}
+async function accountEmailFromRequest(request,env) {
+  try {
+    const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+    const [payload,signature]=token.split('.');
+    if(!payload||!signature||!env.WEBHOOK_SECRET) return '';
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
+    if(!constantTimeEqual(bytesToHex(new Uint8Array(sig)),signature)) return '';
+    const decoded=JSON.parse(atob(payload.replace(/-/g,'+').replace(/_/g,'/')));
+    return decoded.exp>Date.now()?String(decoded.sub||'').toLowerCase():'';
+  } catch (_) { return ''; }
+}
+function publicAccount(user) {
+  const expiresAt=Math.max(Date.now(),...(user.subscriptions||[]).filter(x=>!x.revoked).map(x=>x.endsAt));
+  return {name:user.name,email:user.email,isPro:expiresAt>Date.now(),expiresAt,lastActivatedAt:user.lastActivatedAt||0};
+}
+
