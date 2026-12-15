@@ -349,7 +349,7 @@ export default {
       try {
         const { name, email, password } = await request.json();
         const cleanEmail = String(email || '').trim().toLowerCase();
-        if (!name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail) || String(password || '').length < 8) {
+        if (!name || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(cleanEmail) || String(password || '').length < 8) {
           return Response.json({ ok:false, error:'Enter a valid email and password of at least 8 characters.' }, {status:400,headers:cors});
         }
         const accountKey = 'account:' + cleanEmail;
@@ -528,14 +528,14 @@ async function verifyPassword(password, user) {
 function hexToBytes(hex) { return new Uint8Array((hex.match(/.{1,2}/g)||[]).map(x=>parseInt(x,16))); }
 async function createAccountToken(env,email) {
   if(!env.WEBHOOK_SECRET) throw new Error('Auth signing secret missing');
-  const payload=btoa(JSON.stringify({sub:email,exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+  const payload=btoa(JSON.stringify({sub:email,exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
   return payload+'.'+bytesToHex(new Uint8Array(sig));
 }
 async function accountEmailFromRequest(request,env) {
   try {
-    const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+    const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
     const [payload,signature]=token.split('.');
     if(!payload||!signature||!env.WEBHOOK_SECRET) return '';
     const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
