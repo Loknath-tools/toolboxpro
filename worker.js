@@ -148,6 +148,67 @@ export default {
 
     // Verified Razorpay payment webhook. Gumroad is intentionally rejected until
     // its Ping is verified against Gumroad's sale API; never trust an unsigned sale payload.
+    // Gumroad Ping: authenticate with URL secret, then verify sale directly with Gumroad API.
+    if (url.pathname === '/api/gumroad-webhook') {
+      if (request.method !== 'POST') {
+        return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
+      }
+      try {
+        if (!env.GUMROAD_PING_SECRET || !env.GUMROAD_ACCESS_TOKEN) {
+          return Response.json({ ok: false, error: 'Gumroad credentials are not configured' }, { status: 503, headers: cors });
+        }
+        const supplied = url.searchParams.get('secret') || '';
+        if (!constantTimeEqual(env.GUMROAD_PING_SECRET, supplied)) {
+          return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: cors });
+        }
+        if (!env.PRO_CODES_KV || !env.RESEND_API_KEY || !env.FROM_EMAIL) {
+          return Response.json({ ok: false, error: 'Key or email configuration missing' }, { status: 503, headers: cors });
+        }
+        const raw = await request.text();
+        const ping = new URLSearchParams(raw);
+        const saleId = ping.get('sale_id') || '';
+        if (!saleId) return Response.json({ ok: false, error: 'sale_id missing' }, { status: 400, headers: cors });
+        const apiResponse = await fetch('https://api.gumroad.com/v2/sales/' + encodeURIComponent(saleId), {
+          headers: { 'Authorization': 'Bearer ' + env.GUMROAD_ACCESS_TOKEN }
+        });
+        if (!apiResponse.ok) return Response.json({ ok: false, error: 'Gumroad sale verification failed' }, { status: 502, headers: cors });
+        const verified = await apiResponse.json();
+        const sale = verified?.sale;
+        if (!verified?.success || !sale || String(sale.id) !== saleId) {
+          return Response.json({ ok: false, error: 'Sale not found in Gumroad' }, { status: 404, headers: cors });
+        }
+        if (sale.refunded || sale.partially_refunded || sale.chargedback || (sale.disputed && !sale.dispute_won)) {
+          return Response.json({ ok: true, ignored: true, reason: 'Sale is refunded or disputed' }, { headers: cors });
+        }
+        if (sale.is_test || ping.get('test') === 'true') {
+          return Response.json({ ok: true, test: true, keyIssued: false }, { headers: cors });
+        }
+        const productId = String(sale.product_id || '');
+        let days = 0;
+        if (env.GUMROAD_MONTHLY_PRODUCT_ID && productId === env.GUMROAD_MONTHLY_PRODUCT_ID) days = 30;
+        if (env.GUMROAD_YEARLY_PRODUCT_ID && productId === env.GUMROAD_YEARLY_PRODUCT_ID) days = 365;
+        if (!days) return Response.json({ ok: false, error: 'Verified product is not mapped to a subscription plan' }, { status: 422, headers: cors });
+        const email = String(sale.email || '').trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'Verified buyer email missing' }, { status: 400, headers: cors });
+        }
+        const eventKey = 'payment:gumroad:sale:' + saleId;
+        if (await env.PRO_CODES_KV.get(eventKey)) return Response.json({ ok: true, duplicate: true }, { headers: cors });
+        const activationKey = generateRandomKey();
+        await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
+          email, days, used: false, createdAt: Date.now(), provider: 'gumroad', saleId
+        }));
+        const emailResult = await sendProKeyEmail(env, email, activationKey, days);
+        if (!emailResult.ok) {
+          return Response.json({ ok: false, keyIssued: true, emailSent: false, error: 'Key saved; email delivery failed and requires retry' }, { status: 502, headers: cors });
+        }
+        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ saleId, activationKey, processedAt: Date.now() }));
+        return Response.json({ ok: true, keyIssued: true, emailSent: true, days }, { headers: cors });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Gumroad webhook processing failed' }, { status: 500, headers: cors });
+      }
+    }
+
     if (url.pathname === '/api/payment-webhook') {
       if (request.method !== 'POST') {
         return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
