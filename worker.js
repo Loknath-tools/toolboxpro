@@ -249,7 +249,7 @@ export default {
         }
         const paymentId = String(payment.id);
         const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment; add buyer email to payment notes or collect it in checkout' }, { status: 400, headers: cors });
         }
 
