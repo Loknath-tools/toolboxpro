@@ -2,6 +2,14 @@
   "name": "worldtoolboxpro",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    }
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
