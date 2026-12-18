@@ -116,8 +116,8 @@ export default {
           return Response.json({ ok: true, test: true, ignored: true, reason: 'Payment is not captured' }, { headers: cors });
         }
         const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment' }, { status: 400, headers: cors });
+        if (!email || email === 'void@razorpay.com' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'A real buyer email is required; Razorpay placeholder emails are not accepted' }, { status: 400, headers: cors });
         }
         const eventId = request.headers.get('x-razorpay-event-id') || '';
         const paymentId = String(payment.id || '');
@@ -304,8 +304,8 @@ export default {
         }
         const paymentId = String(payment.id);
         const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return Response.json({ ok: false, error: 'Valid buyer email missing from Razorpay payment; add buyer email to payment notes or collect it in checkout' }, { status: 400, headers: cors });
+        if (!email || email === 'void@razorpay.com' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'A real buyer email is required; Razorpay placeholder emails are not accepted' }, { status: 400, headers: cors });
         }
 
         const eventId = request.headers.get('x-razorpay-event-id') || '';
