@@ -402,10 +402,12 @@ export default {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const passwordHash = await hashPassword(password, salt);
         const user = { name:String(name).trim().slice(0,80), email:cleanEmail, salt:bytesToHex(salt), passwordHash, subscriptions:[], createdAt:Date.now() };
-        await env.PRO_CODES_KV.put(accountKey, JSON.stringify(user));
         const token = await createAccountToken(env, cleanEmail);
+        await env.PRO_CODES_KV.put(accountKey, JSON.stringify(user));
         return Response.json({ok:true,token,user:publicAccount(user)},{headers:cors});
-      } catch (_) { return Response.json({ok:false,error:'Signup failed.'},{status:500,headers:cors}); }
+      } catch (err) {
+        return Response.json({ok:false,error:'Signup server error: ' + String(err && err.message || 'unknown').slice(0,180)},{status:500,headers:cors});
+      }
     }
 
     if (url.pathname === '/api/login' && request.method === 'POST') {
