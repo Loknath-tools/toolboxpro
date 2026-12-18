@@ -92,7 +92,7 @@ export default {
         const body = await request.json();
         const email = String(body.email || '').trim().toLowerCase();
         const days = Number(body.days || 30);
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'A valid email address is required' }, { status: 400, headers: cors });
         }
         if (![30, 90, 365].includes(days)) {
