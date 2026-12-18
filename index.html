@@ -678,14 +678,14 @@
 
     <!-- ==================== POLICY / CONTACT MODAL ==================== -->
     <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="glass-card w-full max-w-md rounded-2xl p-5 sm:p-6 relative animate-fade-up">
+        <div class="glass-card w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-5 sm:p-6 relative animate-fade-up">
             <div class="flex items-center justify-between mb-3">
                 <h3 id="infoModalTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Information</h3>
                 <button type="button" onclick="closeInfoModal()" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <p id="infoModalBody" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div id="infoModalBody" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-h-[70vh] overflow-y-auto pr-1"></div>
         </div>
     </div>
 
@@ -695,8 +695,8 @@
             // 39 PDF & Document Tools
             { id: 'merge-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-object-group', title: 'Merge PDF', desc: 'Combine multiple PDF files into one document.', accept: '.pdf,application/pdf', multiple: true, optLabel: 'Output file name (optional):', optPlaceholder: 'merged-document.pdf' },
             { id: 'split-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-scissors', title: 'Split PDF', desc: 'Separate selected pages into new PDF files.', accept: '.pdf,application/pdf', optLabel: 'Pages to extract (e.g., 1,2,4):', optPlaceholder: '1,2' },
-            { id: 'advanced-pdf-editor', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-pen-to-square', title: 'Advanced PDF Editor', desc: 'Add text, highlight areas and place images on selected PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Text/Note to place on pages:', optPlaceholder: 'Reviewed & Approved' },
-            { id: 'unlock-pdf', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock-open', title: 'Unlock PDF (visual rebuild)', desc: 'Open a password-protected PDF you know the password for and rebuild its pages into a new PDF.', accept: '.pdf,application/pdf', optLabel: 'PDF password (if required):', optPlaceholder: 'Enter password' },
+            { id: 'advanced-pdf-editor', kind: 'pdf', cat: 'edit', badge: 'Basic', icon: 'fa-solid fa-pen-to-square', title: 'Add Text to PDF (Basic)', desc: 'Stamp a text note at the bottom of every page. This is not a full visual PDF editor.', accept: '.pdf,application/pdf', optLabel: 'Text/Note to place on pages:', optPlaceholder: 'Reviewed & Approved' },
+            { id: 'unlock-pdf', kind: 'pdf', cat: 'edit', badge: 'Limited', icon: 'fa-solid fa-lock-open', title: 'Unlock PDF', desc: 'Not supported by the current browser PDF engine; this tool will explain the limitation rather than create a falsely unlocked file.', accept: '.pdf,application/pdf', optLabel: 'PDF password (if required):', optPlaceholder: 'Enter password' },
             { id: 'rotate-pdf', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-rotate-right', title: 'Rotate PDF', desc: 'Rotate every page or selected pages by 90, 180 or 270 degrees.', accept: '.pdf,application/pdf', optLabel: 'Rotation angle (90, 180, or 270):', optPlaceholder: '90' },
             { id: 'add-watermark', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-font', title: 'Add Watermark', desc: 'Place a text watermark across PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Watermark text:', optPlaceholder: 'CONFIDENTIAL' },
             { id: 'add-page-numbers', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-hashtag', title: 'Add Page Numbers', desc: 'Add page numbers to the bottom of PDF pages.', accept: '.pdf,application/pdf', optLabel: 'Prefix (e.g., Page):', optPlaceholder: 'Page' },
@@ -713,21 +713,21 @@
             { id: 'compare-pdf-text', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-code-compare', title: 'Compare PDF Text', desc: 'Compare selectable text in two PDF files and download a page-by-page report.', accept: '.pdf,application/pdf', showSecondFile: true, optLabel: 'Report filename (optional):', optPlaceholder: 'pdf-comparison-report.txt' },
             { id: 'pdf-header-footer', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-heading', title: 'PDF Header & Footer', desc: 'Add a custom header and footer with page numbers to every PDF page.', accept: '.pdf,application/pdf', optLabel: 'Header text:', optPlaceholder: 'World Tool Box Pro' },
             { id: 'pdf-booklet-maker', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-book-open', title: 'PDF Booklet Maker', desc: 'Arrange PDF pages into a two-up booklet layout for printing and folding.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'booklet-layout.pdf' },
-            { id: 'pdf-password-protect', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-lock', title: 'PDF Password Protect', desc: 'Encrypt a PDF with a strong AES-256 open password.', accept: '.pdf,application/pdf', optLabel: 'Password:', optPlaceholder: 'Enter password' },
-            { id: 'pdf-to-powerpoint', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-powerpoint', title: 'PDF to PowerPoint', desc: 'Convert PDF pages into image-backed PowerPoint slides (ZIP of PNG slides).', accept: '.pdf,application/pdf', optLabel: 'Slide ZIP filename (optional):', optPlaceholder: 'pdf-slides.zip' },
-            { id: 'pdf-form-filler', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-square-check', title: 'PDF Form Filler', desc: 'Fill interactive AcroForm text fields and download the completed PDF.', accept: '.pdf,application/pdf', optLabel: 'Field text to fill/stamp:', optPlaceholder: 'Completed' },
+            { id: 'pdf-password-protect', kind: 'pdf', cat: 'edit', badge: 'Unavailable', icon: 'fa-solid fa-lock', title: 'PDF Password Protect', desc: 'Secure PDF encryption is not supported by the current browser engine. This tool will not create an unprotected file and label it as protected.', accept: '.pdf,application/pdf', optLabel: 'Password:', optPlaceholder: 'Enter password' },
+            { id: 'pdf-to-powerpoint', kind: 'pdf', cat: 'convert', badge: 'ZIP', icon: 'fa-solid fa-file-powerpoint', title: 'PDF Pages to PNG Slides (ZIP)', desc: 'Export each PDF page as a PNG image inside a ZIP archive; this is not a PPTX file.', accept: '.pdf,application/pdf', optLabel: 'Slide ZIP filename (optional):', optPlaceholder: 'pdf-slides.zip' },
+            { id: 'pdf-form-filler', kind: 'pdf', cat: 'edit', badge: 'Basic', icon: 'fa-solid fa-square-check', title: 'Stamp Text on PDF', desc: 'Add a text stamp to every page. This does not fill interactive PDF form fields.', accept: '.pdf,application/pdf', optLabel: 'Field text to fill/stamp:', optPlaceholder: 'Completed' },
             { id: 'advanced-ocr', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-eye', title: 'Advanced OCR', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
-            { id: 'pdf-redact', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-user-secret', title: 'PDF Redact', desc: 'Permanently cover selected page regions by rasterising pages and removing original text layers.', accept: '.pdf,application/pdf', optLabel: 'Redaction quality (0.4 to 0.9):', optPlaceholder: '0.75' },
+            { id: 'pdf-redact', kind: 'pdf', cat: 'edit', badge: 'Limited', icon: 'fa-solid fa-user-secret', title: 'Cover Top Strip on PDF Pages', desc: 'Permanently rasterize pages and cover the top 12% of every page; this is not a selectable-region redaction tool.', accept: '.pdf,application/pdf', optLabel: 'Redaction quality (0.4 to 0.9):', optPlaceholder: '0.75' },
             { id: 'pdf-a-converter', kind: 'pdf', cat: 'convert', badge: 'Needs server', icon: 'fa-solid fa-box-archive', title: 'PDF/A Converter', desc: 'Standards-compliant PDF/A conversion requires a trusted archival engine and validation service.', accept: '.pdf,application/pdf', optLabel: 'Standard (PDF/A-1b / PDF/A-2b):', optPlaceholder: 'PDF/A-2b' },
             { id: 'pdf-key-points-summary', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-sparkles', title: 'PDF Key Points Summary', desc: 'Create an on-device extractive summary and key points from a text PDF.', accept: '.pdf,application/pdf', optLabel: 'Number of key points (default 6):', optPlaceholder: '6' },
             { id: 'pdf-text-translator', kind: 'pdf', cat: 'ocr', badge: 'Free workflow', icon: 'fa-solid fa-language', title: 'PDF Text Translator (Free)', desc: 'Extract PDF text on your device and open in free Google Translate without a paid API.', accept: '.pdf,application/pdf', optLabel: 'Target language (bn, hi, or en):', optPlaceholder: 'bn' },
             { id: 'compress-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
-            { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-word', title: 'PDF to Word', desc: 'Convert a PDF document into an editable Word file.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
-            { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', desc: 'Save Word documents in PDF format.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
+            { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'DOC', icon: 'fa-solid fa-file-word', title: 'PDF Text to Word-Compatible DOC', desc: 'Export selectable PDF text as a simple Word-compatible .doc file; complex layout and images are not preserved.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
+            { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word Text to PDF', desc: 'Convert extracted DOCX text to PDF; tables, images and advanced formatting may not be preserved.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
             { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
-            { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Extract selectable PDF text into an editable Excel workbook.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
+            { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-file-excel', title: 'PDF Text to Excel', desc: 'Export selectable text into a simple Excel sheet with one row per PDF page; table layout is not reconstructed.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
             { id: 'ocr-text-extractor', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-magnifying-glass-chart', title: 'OCR Text Extractor', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
-            { id: 'excel-to-pdf', kind: 'pdf', cat: 'convert', badge: 'New', icon: 'fa-solid fa-table', title: 'Excel to PDF', desc: 'Convert an Excel workbook into a printable PDF document.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
+            { id: 'excel-to-pdf', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-table', title: 'First Excel Sheet to PDF', desc: 'Convert the first worksheet into a text-based PDF; workbook formatting and additional sheets are not preserved.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
             { id: 'image-to-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-image', title: 'Image to PDF', desc: 'Combine JPG or PNG images into a PDF.', accept: 'image/*', multiple: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'images-combined.pdf' },
             { id: 'reverse-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-arrow-rotate-left', title: 'Reverse PDF Pages', desc: 'Reverse the page order of a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'reversed-pages.pdf' },
             { id: 'duplicate-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-copy', title: 'Duplicate PDF Pages', desc: 'Copy selected pages one or more times in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Pages to duplicate (e.g., 1,2):', optPlaceholder: '1' },
@@ -1148,7 +1148,18 @@
 
         async function runPdfSuiteTool() {
             if (!activePdfTool) return;
+            if (typeof window.checkWtbToolQuota === 'function' && !window.checkWtbToolQuota()) return;
             const key = activePdfTool.id;
+            if (key === 'pdf-password-protect') {
+                setSuiteStatus('Secure PDF encryption is not available in this browser build.', true);
+                showSuiteOutput('No file was changed or downloaded. A real password-protection feature requires a PDF encryption engine that supports standard PDF security. This tool is intentionally disabled to avoid claiming a file is protected when it is not.');
+                return;
+            }
+            if (key === 'unlock-pdf') {
+                setSuiteStatus('Removing PDF encryption is not supported by the current browser engine.', true);
+                showSuiteOutput('No unlocked file was created. Only remove restrictions from documents you own or are authorized to modify, using a trusted PDF application that supports decryption.');
+                return;
+            }
             const optVal = document.getElementById('pdfSuiteOptionInput').value.trim();
             const areaVal = document.getElementById('pdfSuiteTextareaInput').value.trim();
             document.getElementById('pdfSuiteActionLinkWrap').classList.add('hidden');
@@ -1619,6 +1630,7 @@
 
         async function runUtilSuiteTool() {
             if (!activeUtilTool) return;
+            if (typeof window.checkWtbToolQuota === 'function' && !window.checkWtbToolQuota()) return;
             const id = activeUtilTool.id;
             const txt = document.getElementById('utilTextInput').value;
             const param = document.getElementById('utilParamInput').value.trim();
@@ -2320,20 +2332,7 @@
                 return;
             }
 
-            const trigger = e.target.closest('button, [role="button"], input[type="submit"]');
-            if (!trigger) return;
-            if (trigger.closest('#wtbAuthModal, #wtbTopAuthBar, #pdfSuiteModal, #utilSuiteModal, #proModal, #infoModal, header, nav, .tabs, .filter-tabs, .modal, [role="dialog"]')) return;
-
-            const label = (trigger.innerText || trigger.value || '').toLowerCase();
-            const isToolAction =
-                /run|generate|convert|merge|split|compress|rotate|extract|clean|sort|remove|replace|check|count|encode|decode|format|minify|test|resize|create|process|download|apply|redact|watermark|crop|unlock|sign|fill|summarize|translate|calculate/.test(label) ||
-                Boolean(trigger.closest('[data-tool], .tool-panel, .tool-workspace, #tool-workspace, .tool-card'));
-
-            if (isToolAction && !window.checkWtbToolQuota()) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-            }
+            // Tool quota is charged inside runPdfSuiteTool/runUtilSuiteTool, not when opening a tool.
         }, true);
 
         document.addEventListener('DOMContentLoaded', syncWtbAccount);
