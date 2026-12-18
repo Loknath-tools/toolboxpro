@@ -694,7 +694,7 @@
         const ALL_TOOLS = [
             // 39 PDF & Document Tools
             { id: 'merge-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-object-group', title: 'Merge PDF', desc: 'Combine multiple PDF files into one document.', accept: '.pdf,application/pdf', multiple: true, optLabel: 'Output file name (optional):', optPlaceholder: 'merged-document.pdf' },
-            { id: 'split-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-scissors', title: 'Split PDF', desc: 'Separate selected pages into new PDF files.', accept: '.pdf,application/pdf', optLabel: 'Pages to extract (e.g., 1,2,4):', optPlaceholder: '1,2' },
+            { id: 'split-pdf', kind: 'pdf', cat: 'organize', badge: 'PDF', icon: 'fa-solid fa-scissors', title: 'Extract Pages from PDF', desc: 'Create one new PDF containing the selected pages.', accept: '.pdf,application/pdf', optLabel: 'Pages to extract (e.g., 1,2,4):', optPlaceholder: '1,2' },
             { id: 'advanced-pdf-editor', kind: 'pdf', cat: 'edit', badge: 'Basic', icon: 'fa-solid fa-pen-to-square', title: 'Add Text to PDF (Basic)', desc: 'Stamp a text note at the bottom of every page. This is not a full visual PDF editor.', accept: '.pdf,application/pdf', optLabel: 'Text/Note to place on pages:', optPlaceholder: 'Reviewed & Approved' },
             { id: 'unlock-pdf', kind: 'pdf', cat: 'edit', badge: 'Limited', icon: 'fa-solid fa-lock-open', title: 'Unlock PDF', desc: 'Not supported by the current browser PDF engine; this tool will explain the limitation rather than create a falsely unlocked file.', accept: '.pdf,application/pdf', optLabel: 'PDF password (if required):', optPlaceholder: 'Enter password' },
             { id: 'rotate-pdf', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-rotate-right', title: 'Rotate PDF Pages', desc: 'Rotate every page by 90, 180 or 270 degrees.', accept: '.pdf,application/pdf', optLabel: 'Rotation angle (90, 180, or 270):', optPlaceholder: '90' },
@@ -1239,8 +1239,12 @@
 
                 if (key === 'add-blank-pdf-page') {
                     const pdfDoc = await PDFDocument.load(primaryBuf);
-                    const count = Math.min(20, Math.max(1, Number(optVal) || 1));
-                    const { width, height } = pdfDoc.getPage(pdfDoc.getPageCount() - 1).getSize();
+                    const pageTotal = pdfDoc.getPageCount();
+                    if (!pageTotal) { setSuiteStatus('The source PDF has no pages.', true); return; }
+                    const countRaw = optVal === '' ? 1 : Number(optVal);
+                    if (!Number.isInteger(countRaw) || countRaw < 1 || countRaw > 20) { setSuiteStatus('Enter a whole number of blank pages from 1 to 20.', true); return; }
+                    const count = countRaw;
+                    const { width, height } = pdfDoc.getPage(pageTotal - 1).getSize();
                     for (let i = 0; i < count; i++) pdfDoc.addPage([width, height]);
                     downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), 'with-blank-page.pdf');
                     setSuiteStatus(`Added ${count} blank page(s)!`, false);
@@ -1510,6 +1514,7 @@
 
                 if (key === 'word-to-pdf') {
                     const res = await window.mammoth.extractRawText({ arrayBuffer: primaryBuf });
+                    if (!window.jspdf || !window.jspdf.jsPDF) { setSuiteStatus('PDF creation library did not load. Check your internet connection and retry.', true); return; }
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
                     const lines = doc.splitTextToSize(res.value || 'Empty document', 515);
@@ -1540,8 +1545,9 @@
                     const ph = doc.internal.pageSize.getHeight();
                     for (let i = 0; i < activePdfFiles.length; i++) {
                         if (i > 0) doc.addPage();
-                        const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(activePdfFiles[i]); });
-                        const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = dataUrl; });
+                        const dataUrl = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = () => reject(new Error('Could not read image ' + (i + 1) + '.')); fr.readAsDataURL(activePdfFiles[i]); });
+                        const img = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Image ' + (i + 1) + ' is not a supported image.')); im.src = dataUrl; });
+                        if (!img.naturalWidth || !img.naturalHeight) throw new Error('Image ' + (i + 1) + ' has invalid dimensions.');
                         const ratio = Math.min((pw - 20) / img.width, (ph - 20) / img.height);
                         const w = img.width * ratio, h = img.height * ratio;
                         doc.addImage(dataUrl, activePdfFiles[i].type.includes('png') ? 'PNG' : 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
