@@ -534,10 +534,15 @@
     <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 px-4 text-xs text-slate-500 dark:text-slate-400">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <p>&copy; 2026 World Tool Box Pro. Browser-based PDF, Office &amp; Global Utility Suite.</p>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                <button type="button" onclick="openInfoModal('about')" class="hover:text-emerald-400">About Us</button>
+                <button type="button" onclick="openInfoModal('contact')" class="hover:text-emerald-400">Contact Us</button>
+                <button type="button" onclick="openInfoModal('help')" class="hover:text-emerald-400">Help &amp; Support</button>
+                <button type="button" onclick="openInfoModal('faq')" class="hover:text-emerald-400">FAQ</button>
+                <button type="button" onclick="openInfoModal('pricing')" class="hover:text-emerald-400">Pricing</button>
                 <button type="button" onclick="openInfoModal('privacy')" class="hover:text-emerald-400">Privacy Policy</button>
-                <button type="button" onclick="openInfoModal('terms')" class="hover:text-emerald-400">Terms</button>
-                <button type="button" onclick="openInfoModal('contact')" class="hover:text-emerald-400">Contact</button>
+                <button type="button" onclick="openInfoModal('terms')" class="hover:text-emerald-400">Terms &amp; Conditions</button>
+                <button type="button" onclick="openInfoModal('refund')" class="hover:text-emerald-400">Refund Policy</button>
             </div>
         </div>
     </footer>
@@ -627,7 +632,7 @@
 
     <!-- ==================== GO PRO / RENEW MODAL (RAZORPAY + GUMROAD) ==================== -->
     <div id="proModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="glass-card w-full max-w-md rounded-2xl p-5 sm:p-6 relative animate-fade-up">
+        <div class="glass-card w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-5 sm:p-6 relative animate-fade-up">
             <div class="flex items-center justify-between mb-3 border-b border-slate-200/70 dark:border-slate-800 pb-2.5">
                 <h3 class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                     World Tool Box Pro — Activate or Renew
@@ -957,16 +962,59 @@
         function openInfoModal(type) {
             const titleEl = document.getElementById('infoModalTitle');
             const bodyEl = document.getElementById('infoModalBody');
-            if (type === 'privacy') {
-                titleEl.textContent = 'Privacy Policy';
-                bodyEl.textContent = 'World Tool Box Pro processes files and calculations directly in your browser without uploading your documents to external storage servers.';
-            } else if (type === 'terms') {
-                titleEl.textContent = 'Terms of Use';
-                bodyEl.textContent = 'Use these tools responsibly on files you own or have permission to process, and keep backups of important documents.';
-            } else {
-                titleEl.textContent = 'Contact & Support';
-                bodyEl.textContent = 'World Tool Box Pro — browser-based PDF, Office, text, calculator, and media utility suite.';
-            }
+            const pages = {
+                about: ['About World Tool Box Pro', `
+                    <p class="mb-3">World Tool Box Pro is an online digital workspace for everyday PDF, document, image, text, calculator and developer tasks.</p>
+                    <p class="mb-3">Our aim is to make useful tools simple to access, with a free option for quick tasks and optional Pro plans for extended use.</p>
+                    <p>Use the tool descriptions and on-screen notices to understand what each tool does before processing important files.</p>`],
+                contact: ['Contact Us', `
+                    <p class="mb-3">Need help, want to report a problem, or have a suggestion? Contact our support team by email.</p>
+                    <p class="mb-3"><strong>Email:</strong> <a class="text-emerald-500 underline" href="mailto:lokusdas581@gmail.com?subject=World%20Tool%20Box%20Pro%20Support">lokusdas581@gmail.com</a></p>
+                    <p class="mb-3">Please include the tool name, a short description of the issue, and a screenshot if useful. Do not email passwords, OTPs, payment card details or confidential documents.</p>
+                    <a class="inline-flex rounded-xl bg-emerald-500 px-4 py-2 font-bold text-slate-950" href="mailto:lokusdas581@gmail.com?subject=World%20Tool%20Box%20Pro%20Support">Send an Email</a>`],
+                help: ['Help & Support', `
+                    <p class="mb-3">For a tool issue, try again with a supported file type and a smaller file. Keep an original copy of important files.</p>
+                    <p class="mb-3">For account or subscription help, contact us from the email address registered to your account and include your payment reference (never share card details or passwords).</p>
+                    <p>Support email: <a class="text-emerald-500 underline" href="mailto:lokusdas581@gmail.com">lokusdas581@gmail.com</a></p>`],
+                faq: ['Frequently Asked Questions', `
+                    <div class="space-y-3">
+                        <div><strong>Do I need an account?</strong><p>Many free tools can be used without an account. Sign in is required for account-linked Pro activation and subscription features.</p></div>
+                        <div><strong>Are all tools free?</strong><p>Some tools are available on the Free plan. Pro access and plan limits are shown in the pricing section and inside the app.</p></div>
+                        <div><strong>How do I activate Pro?</strong><p>Sign in, purchase a plan using the same email address as your account, then follow the activation-key instructions sent to that email.</p></div>
+                        <div><strong>My file did not process. What should I do?</strong><p>Check the file type and try a smaller file. If the problem continues, email support with the tool name and error details.</p></div>
+                        <div><strong>How do I renew?</strong><p>Sign in and open My Subscription, then choose Renew / Buy Plan.</p></div>
+                    </div>`],
+                pricing: ['Plans & Pricing', `
+                    <p class="mb-3">Choose a plan from the Go Pro section after signing in. Current listed plans:</p>
+                    <div class="space-y-2 mb-3">
+                        <div class="rounded-xl border border-slate-500/20 p-3"><strong>Monthly</strong><p>₹99 · 30 days</p></div>
+                        <div class="rounded-xl border border-slate-500/20 p-3"><strong>Quarterly</strong><p>₹249 · 90 days</p></div>
+                        <div class="rounded-xl border border-slate-500/20 p-3"><strong>Yearly</strong><p>₹699 · 365 days</p></div>
+                    </div>
+                    <p>Free access remains available for supported tools. Features and limits may vary; review the checkout details before paying. Use the same email for your account and payment.</p>`],
+                privacy: ['Privacy Policy', `
+                    <p class="mb-3"><strong>Information:</strong> Account and subscription features may process your email address, login/session data, activation status and payment-related references needed to provide the service.</p>
+                    <p class="mb-3"><strong>Files:</strong> Some tools process files in your browser. Other features may use server-side processing or external services. Check the individual tool's notices and do not upload sensitive files unless you are comfortable with the processing described.</p>
+                    <p class="mb-3"><strong>Payments:</strong> Payments are handled by the payment provider. We do not ask you to send card PINs, passwords or OTPs to support.</p>
+                    <p class="mb-3"><strong>Security:</strong> Keep your password and activation key private. Contact us if you suspect unauthorized account access.</p>
+                    <p><strong>Privacy questions:</strong> <a class="text-emerald-500 underline" href="mailto:lokusdas581@gmail.com">lokusdas581@gmail.com</a></p>
+                    <p class="mt-3 text-xs opacity-75">This summary is a general service notice and should be reviewed against the site's actual data practices before launch.</p>`],
+                terms: ['Terms & Conditions', `
+                    <p class="mb-3">Use World Tool Box Pro lawfully and only with files and content you own or are authorized to process. You are responsible for checking the output before relying on it.</p>
+                    <p class="mb-3">Keep backups of original files. The service is provided subject to availability; uninterrupted operation and error-free conversion are not guaranteed.</p>
+                    <p class="mb-3">Do not misuse the service, attempt unauthorized access, interfere with its operation, or upload unlawful or harmful content.</p>
+                    <p class="mb-3">Pro access is linked to the account and plan duration shown at checkout. Activation keys are personal, single-use and must be redeemed on the matching account email.</p>
+                    <p>We may update features or these terms. For questions, contact <a class="text-emerald-500 underline" href="mailto:lokusdas581@gmail.com">lokusdas581@gmail.com</a>.</p>`],
+                refund: ['Refund & Cancellation Policy', `
+                    <p class="mb-3">Please review the plan, duration, price and account email carefully before completing a purchase.</p>
+                    <p class="mb-3">Because Pro access is a digital service that may be activated immediately, completed purchases are generally non-refundable once access or an activation key has been issued, except where required by applicable law or where a verified duplicate charge or payment failure warrants a correction.</p>
+                    <p class="mb-3">If you were charged but did not receive an activation email, or believe you were charged more than once, contact us promptly with the payment reference and purchaser email. Never send card details, passwords or OTPs.</p>
+                    <p>Contact: <a class="text-emerald-500 underline" href="mailto:lokusdas581@gmail.com?subject=Refund%20or%20Payment%20Support">lokusdas581@gmail.com</a></p>
+                    <p class="mt-3 text-xs opacity-75">This policy does not limit any consumer rights available under applicable law.</p>`]
+            };
+            const page = pages[type] || pages.contact;
+            titleEl.textContent = page[0];
+            bodyEl.innerHTML = page[1];
             const modal = document.getElementById('infoModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
