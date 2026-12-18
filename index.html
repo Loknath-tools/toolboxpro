@@ -1755,7 +1755,9 @@
 
                 if (id === 'url-slug-generator') {
                     const sep = param || '-';
-                    const slug = txt.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s_-]+/g, sep).replace(new RegExp(`^${sep}+|${sep}+$`, 'g'), '');
+                    let slug = txt.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s_-]+/g, sep);
+                    while (sep && slug.startsWith(sep)) slug = slug.slice(sep.length);
+                    while (sep && slug.endsWith(sep)) slug = slug.slice(0, -sep.length);
                     showUtilResult(slug);
                     setUtilStatus('Slug generated!', false);
                     return;
@@ -1984,8 +1986,10 @@
                 }
 
                 if (id === 'regex-tester') {
-                    const [pat, flg] = param.split(',').map((s) => s.trim());
-                    const regex = new RegExp(pat || '\\w+', flg || 'g');
+                    const [pat, flgRaw] = param.split(',').map((s) => s.trim());
+                    let flags = flgRaw || 'g';
+                    if (!flags.includes('g')) flags += 'g';
+                    const regex = new RegExp(pat || '\\w+', flags);
                     const matches = [...txt.matchAll(regex)].map((m) => m[0]);
                     showUtilResult(`Matches (${matches.length}):\n` + (matches.join(', ') || 'None'));
                     setUtilStatus('Tested!', false);
@@ -2012,7 +2016,8 @@
                     const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = dataUrl; });
                     let w = img.width, h = img.height;
                     if (id === 'image-resize') {
-                        const maxW = Math.max(50, parseInt(param, 10) || 800);
+                        const maxW = param === '' ? 800 : Number(param);
+                        if (!Number.isInteger(maxW) || maxW < 50 || maxW > 10000) { setUtilStatus('Enter a maximum width from 50 to 10000 pixels.', true); return; }
                         if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
                     }
                     const canvas = document.createElement('canvas');
