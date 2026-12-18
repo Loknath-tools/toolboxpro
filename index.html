@@ -1725,12 +1725,18 @@
                 if (id === 'secure-password-generator') {
                     const len = Math.min(64, Math.max(8, parseInt(param, 10) || 16));
                     const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
-                    const buf = new Uint32Array(len);
-                    crypto.getRandomValues(buf);
                     let pwd = '';
-                    for (let i = 0; i < len; i++) pwd += chars[buf[i] % chars.length];
+                    const limit = Math.floor(0x100000000 / chars.length) * chars.length;
+                    while (pwd.length < len) {
+                        const buf = new Uint32Array(Math.max(16, len - pwd.length));
+                        crypto.getRandomValues(buf);
+                        for (const value of buf) {
+                            if (value < limit) pwd += chars[value % chars.length];
+                            if (pwd.length === len) break;
+                        }
+                    }
                     showUtilResult(pwd);
-                    setUtilStatus('Password generated & copied!', false);
+                    setUtilStatus('Password generated. Copy it from the result.', false);
                     return;
                 }
 
@@ -1915,7 +1921,8 @@
                 }
 
                 if (id === 'add-line-numbers') {
-                    const start = parseInt(param, 10) || 1;
+                    const start = param === '' ? 1 : Number(param);
+                    if (!Number.isSafeInteger(start) || start < 0) { setUtilStatus('Enter a non-negative whole-number starting value.', true); return; }
                     showUtilResult(txt.split('\n').map((l, i) => `${start + i}: ${l}`).join('\n'));
                     setUtilStatus('Line numbers added!', false);
                     return;
@@ -2035,8 +2042,8 @@
 
                 if (id === 'image-compressor' || id === 'image-resize') {
                     if (!selectedUtilImageFile) { setUtilStatus('Select an image first.', true); return; }
-                    const dataUrl = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(selectedUtilImageFile); });
-                    const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = dataUrl; });
+                    const dataUrl = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = () => reject(new Error('Could not read the selected image file.')); fr.readAsDataURL(selectedUtilImageFile); });
+                    const img = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('The selected file is not a supported image.')); im.src = dataUrl; });
                     let w = img.width, h = img.height;
                     if (id === 'image-resize') {
                         const maxW = param === '' ? 800 : Number(param);
