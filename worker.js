@@ -186,6 +186,7 @@ export default {
         const productId = String(sale.product_id || '');
         let days = 0;
         if (env.GUMROAD_MONTHLY_PRODUCT_ID && productId === env.GUMROAD_MONTHLY_PRODUCT_ID) days = 30;
+        if (env.GUMROAD_QUARTERLY_PRODUCT_ID && productId === env.GUMROAD_QUARTERLY_PRODUCT_ID) days = 90;
         if (env.GUMROAD_YEARLY_PRODUCT_ID && productId === env.GUMROAD_YEARLY_PRODUCT_ID) days = 365;
         if (!days) return Response.json({ ok: false, error: 'Verified product is not mapped to a subscription plan' }, { status: 422, headers: cors });
         const email = String(sale.email || '').trim().toLowerCase();
@@ -447,13 +448,15 @@ function constantTimeEqual(a, b) {
 
 function resolveRazorpayPlanDays(payment, order, amountPaise) {
   const explicit = Number(payment?.notes?.days || order?.notes?.days || 0);
-  if (explicit === 30 || explicit === 365) return explicit;
+  if (explicit === 30 || explicit === 90 || explicit === 365) return explicit;
   const plan = String(payment?.notes?.plan || order?.notes?.plan || '').toLowerCase();
   if (plan === 'yearly' || plan === 'annual') return 365;
+  if (plan === 'quarterly' || plan === 'quarter') return 90;
   if (plan === 'monthly' || plan === 'month') return 30;
-  // Configure the exact monthly/yearly amounts in Razorpay notes for reliable plan selection.
-  if (amountPaise >= 69900) return 365;
-  if (amountPaise >= 9900) return 30;
+  // Match exact configured Razorpay payment-link amounts (in paise).
+  if (amountPaise === 69900) return 365;
+  if (amountPaise === 24900) return 90;
+  if (amountPaise === 9900) return 30;
   throw new Error('Unrecognized plan amount; set notes.plan or notes.days');
 }
 
