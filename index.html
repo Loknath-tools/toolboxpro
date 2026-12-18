@@ -1653,9 +1653,9 @@
 
                 if (id === 'emi-calculator') {
                     const [p, r, n] = (param || '100000,10,24').split(',').map(Number);
-                    if (!p || !r || !n) { setUtilStatus('Enter Principal, Rate %, Months (e.g., 100000, 10, 24).', true); return; }
+                    if (![p, r, n].every(Number.isFinite) || p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n)) { setUtilStatus('Enter a positive principal, a non-negative annual rate, and whole-number months.', true); return; }
                     const monthlyRate = r / 12 / 100;
-                    const emi = (p * monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+                    const emi = monthlyRate === 0 ? p / n : (p * monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
                     const totalPay = emi * n;
                     showUtilResult(`Monthly EMI: ${emi.toFixed(2)}\nTotal Interest: ${(totalPay - p).toFixed(2)}\nTotal Payment: ${totalPay.toFixed(2)}`);
                     setUtilStatus('EMI calculated!', false);
@@ -1664,7 +1664,7 @@
 
                 if (id === 'gst-calculator') {
                     const [amt, gst] = (param || '1000,3').split(',').map(Number);
-                    if (Number.isNaN(amt) || Number.isNaN(gst)) { setUtilStatus('Enter Amount, GST % (e.g., 1000, 3).', true); return; }
+                    if (![amt, gst].every(Number.isFinite) || amt < 0 || gst < 0) { setUtilStatus('Enter a non-negative amount and GST percentage.', true); return; }
                     const gstAmt = (amt * gst) / 100;
                     showUtilResult(`Base Amount: ${amt.toFixed(2)}\nGST (${gst}%): ${gstAmt.toFixed(2)}\nTotal Price: ${(amt + gstAmt).toFixed(2)}`);
                     setUtilStatus('GST calculated!', false);
@@ -1673,7 +1673,7 @@
 
                 if (id === 'percentage-calculator') {
                     const [part, total] = (param || '25,200').split(',').map(Number);
-                    if (!total) { setUtilStatus('Enter Part, Total (e.g., 25, 200).', true); return; }
+                    if (![part, total].every(Number.isFinite) || total === 0) { setUtilStatus('Enter valid numbers and a non-zero total (e.g., 25, 200).', true); return; }
                     showUtilResult(`${part} is ${((part / total) * 100).toFixed(2)}% of ${total}`);
                     setUtilStatus('Percentage calculated!', false);
                     return;
@@ -1684,13 +1684,14 @@
                     const val = Number(parts[0]);
                     const conv = (parts[1] || '').trim().toLowerCase();
                     let res = '';
+                    if (!Number.isFinite(val)) { setUtilStatus('Enter a valid numeric value.', true); return; }
                     if (conv === 'km->m') res = `${val} km = ${val * 1000} m`;
                     else if (conv === 'm->km') res = `${val} m = ${val / 1000} km`;
                     else if (conv === 'kg->g') res = `${val} kg = ${val * 1000} g`;
                     else if (conv === 'g->kg') res = `${val} g = ${val / 1000} kg`;
                     else if (conv === 'c->f') res = `${val}°C = ${((val * 9) / 5 + 32).toFixed(2)}°F`;
                     else if (conv === 'f->c') res = `${val}°F = ${(((val - 32) * 5) / 9).toFixed(2)}°C`;
-                    else res = 'Use format: 10, km->m / kg->g / c->f';
+                    else { setUtilStatus('Supported conversions: km->m, m->km, kg->g, g->kg, c->f, f->c.', true); return; }
                     showUtilResult(res);
                     setUtilStatus('Converted!', false);
                     return;
@@ -1701,6 +1702,7 @@
                     const min = Number.isNaN(minV) ? 1 : minV;
                     const max = Number.isNaN(maxV) ? 100 : maxV;
                     const cnt = Math.min(50, Math.max(1, Number.isNaN(cntV) ? 1 : cntV));
+                    if (min > max) { setUtilStatus('Minimum must be less than or equal to maximum.', true); return; }
                     const arr = [];
                     for (let i = 0; i < cnt; i++) arr.push(Math.floor(Math.random() * (max - min + 1)) + min);
                     showUtilResult(arr.join(', '));
