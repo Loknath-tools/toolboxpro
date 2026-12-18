@@ -1552,14 +1552,19 @@
                 if (key === 'ocr-text-extractor' || key === 'advanced-ocr') {
                     const lang = ['eng', 'ben', 'hin'].includes(optVal.toLowerCase()) ? optVal.toLowerCase() : 'eng';
                     const Tesseract = await ensureTesseractLoaded();
-                    let target = activePdfFiles[0];
-                    if (activePdfFiles[0].type === 'application/pdf') {
-                        target = (await renderPdfPagesToCanvases(primaryBuf, 1.5))[0];
+                    const targets = activePdfFiles[0].type === 'application/pdf'
+                        ? await renderPdfPagesToCanvases(primaryBuf, 1.5)
+                        : [activePdfFiles[0]];
+                    const extracted = [];
+                    for (let i = 0; i < targets.length; i++) {
+                        setSuiteStatus(`Running OCR (${lang}) — page ${i + 1} of ${targets.length}...`, false);
+                        const res = await Tesseract.recognize(targets[i], lang);
+                        const pageText = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+                        extracted.push(targets.length > 1 ? `--- Page ${i + 1} ---\\n${pageText}` : pageText);
                     }
-                    setSuiteStatus(`Running OCR (${lang})...`, false);
-                    const res = await Tesseract.recognize(target, lang);
-                    showSuiteOutput((res && res.data && res.data.text) ? res.data.text.trim() : 'No text recognised.');
-                    setSuiteStatus('OCR complete!', false);
+                    const fullText = extracted.filter(Boolean).join('\\n\\n');
+                    showSuiteOutput(fullText || 'No text recognised.');
+                    setSuiteStatus(`OCR complete! Processed ${targets.length} page(s).`, false);
                 }
             } catch (err) {
                 setSuiteStatus(err && err.message ? err.message : 'Error processing file.', true);
