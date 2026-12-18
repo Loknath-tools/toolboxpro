@@ -1163,25 +1163,66 @@
         }
 
         function pdfLayoutPageToExcelRows(page) {
-            const allX = [];
-            page.lines.forEach(line => line.items.forEach(it => allX.push(it.x)));
-            const columns = [];
-            allX.sort((a,b)=>a-b).forEach(x => {
-                let col = columns.find(c => Math.abs(c-x) < 18);
-                if (col) col.values.push(x); else columns.push({x,values:[x]});
+            // First split each visual line into cells using the horizontal whitespace
+            // between text runs. This avoids treating every slightly different x-position
+            // as a separate spreadsheet column.
+            const visualRows = page.lines.map(line => {
+                const items = [...line.items].sort((a,b) => a.x - b.x);
+                const cells = [];
+                for (const item of items) {
+                    const previous = cells[cells.length - 1];
+                    const previousRight = previous
+                        ? Math.max(...previous.items.map(v => v.x + Math.max(1, v.width || 1)))
+                        : -Infinity;
+                    const gap = item.x - previousRight;
+                    const splitGap = Math.max(12, Math.min(30, (item.fontSize || 10) * 1.35));
+                    if (!previous || gap > splitGap) {
+                        cells.push({ x: item.x, right: item.x + Math.max(1, item.width || 1), items: [item] });
+                    } else {
+                        previous.items.push(item);
+                        previous.right = Math.max(previous.right, item.x + Math.max(1, item.width || 1));
+                    }
+                }
+                return cells.map(cell => ({
+                    x: cell.x,
+                    text: cell.items.map(v => v.text).join(' ').replace(/\\s+/g, ' ').trim()
+                })).filter(cell => cell.text);
             });
-            columns.sort((a,b)=>a.x-b.x);
-            const rows = [];
-            page.lines.forEach(line => {
-                const row = Array(Math.max(1,columns.length)).fill('');
-                line.items.forEach(it => {
-                    let ci = 0, best = Infinity;
-                    columns.forEach((c,i)=>{ const d=Math.abs(c.x-it.x); if(d<best){best=d;ci=i;} });
-                    row[ci] = row[ci] ? row[ci] + ' ' + it.text : it.text;
-                });
-                rows.push(row);
+
+            // Cluster cell start positions across rows into likely columns. A moderate
+            // tolerance absorbs small font/indent differences without merging distant columns.
+            const anchors = [];
+            visualRows.flat().map(cell => cell.x).sort((a,b) => a-b).forEach(x => {
+                let best = null, distance = Infinity;
+                for (const anchor of anchors) {
+                    const d = Math.abs(anchor.center - x);
+                    if (d < distance) { distance = d; best = anchor; }
+                }
+                if (best && distance <= 28) {
+                    best.values.push(x);
+                    best.center = best.values.reduce((sum,value) => sum + value, 0) / best.values.length;
+                } else {
+                    anchors.push({ center: x, values: [x] });
+                }
             });
-            return rows;
+            anchors.sort((a,b) => a.center - b.center);
+
+            // If the source has no clear multi-column layout, preserve each line as one cell
+            // instead of generating dozens of artificial columns.
+            if (anchors.length <= 1) return visualRows.map(cells => [cells.map(c => c.text).join(' ')]);
+
+            return visualRows.map(cells => {
+                const row = Array(anchors.length).fill('');
+                for (const cell of cells) {
+                    let column = 0, bestDistance = Infinity;
+                    anchors.forEach((anchor,index) => {
+                        const distance = Math.abs(anchor.center - cell.x);
+                        if (distance < bestDistance) { bestDistance = distance; column = index; }
+                    });
+                    row[column] = row[column] ? row[column] + ' ' + cell.text : cell.text;
+                }
+                return row;
+            });
         }
 
         async function renderPdfPagesToCanvases(arrayBuffer, scale) {
