@@ -1119,6 +1119,71 @@
             return pagesText;
         }
 
+        // Reconstruct approximate PDF layout from text geometry. PDF is a visual format, so
+        // this keeps line positions and infers table columns without pretending to recover
+        // semantic structure that is not present in the source file.
+        async function extractPdfLayout(arrayBuffer) {
+            if (!window.pdfjsLib) throw new Error('PDF.js library not loaded yet.');
+            const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pages = [];
+            for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+                const page = await pdf.getPage(pageNo);
+                const viewport = page.getViewport({ scale: 1 });
+                const content = await page.getTextContent();
+                const items = content.items.filter(it => it.str && it.str.trim()).map(it => {
+                    const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                    const fontSize = Math.max(5, Math.hypot(tx[2], tx[3]));
+                    return { text: it.str, x: tx[4], y: tx[5], width: Math.max(1, it.width || 1), height: fontSize, fontSize };
+                }).sort((a,b) => Math.abs(a.y-b.y) > 3 ? b.y-a.y : a.x-b.x);
+                const lines = [];
+                for (const item of items) {
+                    let line = lines.find(l => Math.abs(l.y-item.y) <= Math.max(3, item.height*.35));
+                    if (!line) { line = { y:item.y, items:[] }; lines.push(line); }
+                    line.items.push(item);
+                    line.y = line.items.reduce((n,v)=>n+v.y,0)/line.items.length;
+                }
+                lines.sort((a,b)=>b.y-a.y);
+                for (const line of lines) line.items.sort((a,b)=>a.x-b.x);
+                pages.push({ pageNo, width: viewport.width, height: viewport.height, lines });
+            }
+            return pages;
+        }
+
+        function pdfLayoutLineToHtml(line) {
+            const parts = line.items.map(it => {
+                const left = Math.max(0, it.x);
+                const size = Math.min(48, Math.max(6, it.fontSize));
+                return '<span style="display:inline-block;position:absolute;left:' + left.toFixed(1) +
+                    'px;top:0;font-size:' + size.toFixed(1) + 'px;white-space:pre;">' +
+                    String(it.text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) +
+                    '</span>';
+            }).join('');
+            return '<div style="position:absolute;left:0;top:' + (line.y).toFixed(1) +
+                'px;width:100%;height:1.5em;">' + parts + '</div>';
+        }
+
+        function pdfLayoutPageToExcelRows(page) {
+            const allX = [];
+            page.lines.forEach(line => line.items.forEach(it => allX.push(it.x)));
+            const columns = [];
+            allX.sort((a,b)=>a-b).forEach(x => {
+                let col = columns.find(c => Math.abs(c-x) < 18);
+                if (col) col.values.push(x); else columns.push({x,values:[x]});
+            });
+            columns.sort((a,b)=>a.x-b.x);
+            const rows = [];
+            page.lines.forEach(line => {
+                const row = Array(Math.max(1,columns.length)).fill('');
+                line.items.forEach(it => {
+                    let ci = 0, best = Infinity;
+                    columns.forEach((c,i)=>{ const d=Math.abs(c.x-it.x); if(d<best){best=d;ci=i;} });
+                    row[ci] = row[ci] ? row[ci] + ' ' + it.text : it.text;
+                });
+                rows.push(row);
+            });
+            return rows;
+        }
+
         async function renderPdfPagesToCanvases(arrayBuffer, scale) {
             if (!window.pdfjsLib) throw new Error('PDF.js library not loaded yet.');
             const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -1500,21 +1565,32 @@
                 }
 
                 if (key === 'pdf-to-word') {
-                    const pages = await extractPdfSelectableText(primaryBuf);
-                    const htmlEscape = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-                    const html = `<html><head><meta charset="utf-8"></head><body>` + pages.map((p) => `<h3>Page ${p.page}</h3><p>${htmlEscape(p.text)}</p>`).join('') + `</body></html>`;
-                    downloadBlobFile(new Blob([html], { type: 'application/msword' }), optVal || 'converted-document.doc');
-                    setSuiteStatus('Word file downloaded!', false);
+                    const pages = await extractPdfLayout(primaryBuf);
+                    const body = pages.map(page => {
+                        const lines = page.lines.map(pdfLayoutLineToHtml).join('');
+                        return '<section style="position:relative;width:' + page.width + 'px;height:' + page.height +
+                            'px;overflow:hidden;page-break-after:always;background:#fff;color:#111;margin:0 auto 18px;">' + lines + '</section>';
+                    }).join('');
+                    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:0}body{font-family:Arial,sans-serif;margin:0;background:#eee}section{box-sizing:border-box}</style></head><body>' + body + '</body></html>';
+                    downloadBlobFile(new Blob([html], { type: 'application/msword;charset=utf-8' }), optVal || 'converted-document.doc');
+                    setSuiteStatus('Word document downloaded with page layout, text positioning and approximate formatting. Complex fonts, images and columns may need manual adjustment.', false);
                     return;
                 }
 
                 if (key === 'pdf-to-excel') {
-                    const pages = await extractPdfSelectableText(primaryBuf);
-                    const rows = [['Page', 'Extracted Text'], ...pages.map((p) => [p.page, p.text])];
+                    const pages = await extractPdfLayout(primaryBuf);
                     const wb = window.XLSX.utils.book_new();
-                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(rows), 'PDF_Text');
-                    window.XLSX.writeFile(wb, optVal || 'extracted-pdf-data.xlsx');
-                    setSuiteStatus('Excel workbook downloaded!', false);
+                    pages.forEach(page => {
+                        const rows = pdfLayoutPageToExcelRows(page);
+                        const ws = window.XLSX.utils.aoa_to_sheet(rows);
+                        const maxCols = Math.max(1, ...rows.map(row => row.length));
+                        ws['!cols'] = Array.from({length:maxCols}, (_,i) => ({ wch: Math.min(48, Math.max(12, ...rows.map(row => String(row[i] || '').length + 2)))}));
+                        ws['!rows'] = rows.map(() => ({ hpt: 20 }));
+                        ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,rows.length-1),c:maxCols-1}}) };
+                        window.XLSX.utils.book_append_sheet(wb, ws, ('Page_' + page.pageNo).slice(0,31));
+                    });
+                    window.XLSX.writeFile(wb, optVal || 'reconstructed-pdf-tables.xlsx');
+                    setSuiteStatus('Excel workbook downloaded with columns inferred from PDF text alignment. Review merged cells and complex tables for accuracy.', false);
                     return;
                 }
 
