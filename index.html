@@ -900,12 +900,22 @@
                 return;
             }
 
+            const token = getWtbToken();
+            if (!token) {
+                msgEl.textContent = 'Please log in before activating your key.';
+                openWtbAuthMode('login');
+                return;
+            }
+
             msgEl.textContent = 'Verifying code...';
             try {
                 const currentExpiresAt = Number(localStorage.getItem(PRO_EXPIRY_KEY) || 0);
                 const res = await fetch('/api/activate', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
                     body: JSON.stringify({ code, currentExpiresAt })
                 });
                 const data = await res.json();
@@ -914,6 +924,8 @@
                     return;
                 }
                 localStorage.setItem(PRO_EXPIRY_KEY, String(data.expiresAt));
+                if (data.user) window.WTB_USER = data.user;
+                updateAccountButton();
                 document.getElementById('proCodeInput').value = '';
                 checkProExpiry();
                 msgEl.textContent = `Pro activated/renewed for ${data.daysAdded} days!`;
