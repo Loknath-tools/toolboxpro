@@ -1489,7 +1489,8 @@
 
                 if (key === 'pdf-to-word') {
                     const pages = await extractPdfSelectableText(primaryBuf);
-                    const html = `<html><head><meta charset="utf-8"></head><body>` + pages.map((p) => `<h3>Page ${p.page}</h3><p>${p.text.replace(/</g, '&lt;')}</p>`).join('') + `</body></html>`;
+                    const htmlEscape = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+                    const html = `<html><head><meta charset="utf-8"></head><body>` + pages.map((p) => `<h3>Page ${p.page}</h3><p>${htmlEscape(p.text)}</p>`).join('') + `</body></html>`;
                     downloadBlobFile(new Blob([html], { type: 'application/msword' }), optVal || 'converted-document.doc');
                     setSuiteStatus('Word file downloaded!', false);
                     return;
@@ -1957,9 +1958,8 @@
                 }
 
                 if (id === 'html-tag-remover') {
-                    const div = document.createElement('div');
-                    div.innerHTML = txt;
-                    showUtilResult((div.textContent || div.innerText || '').trim());
+                    const parsed = new DOMParser().parseFromString(txt, 'text/html');
+                    showUtilResult((parsed.body.textContent || '').trim());
                     setUtilStatus('HTML tags removed!', false);
                     return;
                 }
@@ -2044,6 +2044,12 @@
             return localStorage.getItem('wtb_auth_token') || '';
         }
 
+        function escapeWtbHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
         async function syncWtbAccount() {
             const token = getWtbToken();
             if (!token) {
@@ -2089,7 +2095,7 @@
             } else {
                 const badge = window.WTB_USER.isPro ? '👑 PRO' : '👤 Free';
                 bar.innerHTML = `
-                    <button type="button" onclick="openWtbAccountModal()" class="px-3 py-2 hover:bg-slate-800 text-amber-300 transition-colors whitespace-nowrap">${badge} (${window.WTB_USER.name})</button>
+                    <button type="button" onclick="openWtbAccountModal()" class="px-3 py-2 hover:bg-slate-800 text-amber-300 transition-colors whitespace-nowrap">${badge} (${escapeWtbHtml(window.WTB_USER.name)})</button>
                     <button type="button" onclick="logoutWtb()" class="px-2.5 py-2 border-l border-slate-700 hover:bg-slate-800 text-slate-300 transition-colors whitespace-nowrap">Log Out</button>
                 `;
             }
@@ -2161,7 +2167,7 @@
                     ${statusBadge}
                 </div>
                 <div style="background:#1e293b;padding:12px;border-radius:10px;font-size:13px;line-height:1.75;margin-bottom:14px;border:1px solid #334155;">
-                    <div><b>Account:</b> ${u.email}</div>
+                    <div><b>Account:</b> ${escapeWtbHtml(u.email)}</div>
                     <div><b>Last Pro Activated:</b> ${lastAct}</div>
                     <div><b>Plan End Date:</b> ${endDate}</div>
                 </div>
