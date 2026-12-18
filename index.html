@@ -1638,9 +1638,13 @@
 
             try {
                 if (id === 'age-calculator') {
-                    const birth = new Date(param || '1998-02-24');
-                    if (Number.isNaN(birth.getTime())) { setUtilStatus('Enter a valid date (YYYY-MM-DD).', true); return; }
+                    const dateText = param || '1998-02-24';
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) { setUtilStatus('Enter a valid date (YYYY-MM-DD).', true); return; }
+                    const [by, bm, bd] = dateText.split('-').map(Number);
+                    const birth = new Date(by, bm - 1, bd);
+                    if (birth.getFullYear() !== by || birth.getMonth() !== bm - 1 || birth.getDate() !== bd) { setUtilStatus('Enter a real calendar date (YYYY-MM-DD).', true); return; }
                     const now = new Date();
+                    if (birth > now) { setUtilStatus('Birth date cannot be in the future.', true); return; }
                     let y = now.getFullYear() - birth.getFullYear();
                     let m = now.getMonth() - birth.getMonth();
                     let d = now.getDate() - birth.getDate();
@@ -1827,7 +1831,8 @@
                 }
 
                 if (id === 'word-frequency-counter') {
-                    const topN = parseInt(param, 10) || 15;
+                    const topN = param === '' ? 15 : Number(param);
+                    if (!Number.isInteger(topN) || topN < 1 || topN > 100) { setUtilStatus('Top N must be a whole number from 1 to 100.', true); return; }
                     const freq = {};
                     (txt.toLowerCase().match(/[\w\u0980-\u09FF\u0900-\u097F]+/g) || []).forEach((w) => { freq[w] = (freq[w] || 0) + 1; });
                     const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, topN).map(([w, c], i) => `${i + 1}. ${w}: ${c}`);
@@ -1865,7 +1870,8 @@
                 }
 
                 if (id === 'json-validator') {
-                    const sp = parseInt(param, 10) || 2;
+                    const sp = param === '' ? 2 : Number(param);
+                    if (!Number.isInteger(sp) || sp < 0 || sp > 10) { setUtilStatus('Indent must be a whole number from 0 to 10.', true); return; }
                     showUtilResult(JSON.stringify(JSON.parse(txt), null, sp));
                     setUtilStatus('Valid JSON formatted!', false);
                     return;
@@ -1885,9 +1891,14 @@
 
                 if (id === 'base64-encoder-decoder') {
                     if (param.toLowerCase() === 'decode') {
-                        showUtilResult(decodeURIComponent(escape(atob(txt.trim()))));
+                        const binary = atob(txt.trim());
+                        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+                        showUtilResult(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
                     } else {
-                        showUtilResult(btoa(unescape(encodeURIComponent(txt))));
+                        const bytes = new TextEncoder().encode(txt);
+                        let binary = '';
+                        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                        showUtilResult(btoa(binary));
                     }
                     setUtilStatus('Done!', false);
                     return;
@@ -1914,10 +1925,11 @@
 
                 if (id === 'text-to-binary') {
                     if (param.toLowerCase() === 'decode') {
-                        const chars = txt.trim().split(/\s+/).map((b) => String.fromCharCode(parseInt(b, 2)));
-                        showUtilResult(chars.join(''));
+                        const parts = txt.trim().split(/\s+/);
+                        if (!txt.trim() || parts.some(b => !/^[01]{8}$/.test(b))) { setUtilStatus('Enter binary bytes as 8-bit groups separated by spaces.', true); return; }
+                        showUtilResult(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(parts, b => parseInt(b, 2))));
                     } else {
-                        showUtilResult(Array.from(txt).map((c) => c.charCodeAt(0).toString(2).padStart(8, '0')).join(' '));
+                        showUtilResult(Array.from(new TextEncoder().encode(txt)).map(b => b.toString(2).padStart(8, '0')).join(' '));
                     }
                     setUtilStatus('Done!', false);
                     return;
@@ -1926,11 +1938,11 @@
                 if (id === 'text-to-hex') {
                     if (param.toLowerCase() === 'decode') {
                         const clean = txt.replace(/\s+/g, '');
-                        let out = '';
-                        for (let i = 0; i < clean.length; i += 2) out += String.fromCharCode(parseInt(clean.slice(i, i + 2), 16));
-                        showUtilResult(out);
+                        if (!clean || clean.length % 2 || !/^[0-9a-f]+$/i.test(clean)) { setUtilStatus('Enter valid hexadecimal byte pairs.', true); return; }
+                        const bytes = Uint8Array.from(clean.match(/.{2}/g), h => parseInt(h, 16));
+                        showUtilResult(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
                     } else {
-                        showUtilResult(Array.from(txt).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' '));
+                        showUtilResult(Array.from(new TextEncoder().encode(txt)).map(b => b.toString(16).padStart(2, '0')).join(' '));
                     }
                     setUtilStatus('Done!', false);
                     return;
