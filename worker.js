@@ -401,7 +401,7 @@ export default {
         if (await env.PRO_CODES_KV.get(accountKey)) return Response.json({ok:false,error:'Account already exists. Please log in.'},{status:409,headers:cors});
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const passwordHash = await hashPassword(password, salt);
-        const user = { name:String(name).trim().slice(0,80), email:cleanEmail, salt:bytesToHex(salt), passwordHash, subscriptions:[], createdAt:Date.now() };
+        const user = { name:String(name).trim().slice(0,80), email:cleanEmail, salt:bytesToHex(salt), passwordHash, authVersion:0, subscriptions:[], createdAt:Date.now() };
         const token = await createAccountToken(env, cleanEmail);
         await env.PRO_CODES_KV.put(accountKey, JSON.stringify(user));
         return Response.json({ok:true,token,user:publicAccount(user)},{headers:cors});
@@ -419,6 +419,95 @@ export default {
         const token = await createAccountToken(env, cleanEmail);
         return Response.json({ok:true,token,user:publicAccount(user)},{headers:cors});
       } catch (_) { return Response.json({ok:false,error:'Login failed.'},{status:500,headers:cors}); }
+    }
+
+    // Password reset: short-lived, single-use email OTP with per-account throttling.
+    if (url.pathname === '/api/forgot-password' && request.method === 'POST') {
+      try {
+        if (!env.PRO_CODES_KV || !env.RESEND_API_KEY || !env.FROM_EMAIL || !env.WEBHOOK_SECRET) {
+          return Response.json({ok:false,error:'Password reset is temporarily unavailable. Please try again later.'},{status:503,headers:cors});
+        }
+        const body = await request.json();
+        const email = String(body.email || '').trim().toLowerCase();
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          return Response.json({ok:false,error:'Enter a valid email address.'},{status:400,headers:cors});
+        }
+        const generic = {ok:true,message:'If an account exists for this email, a reset code will be sent shortly.'};
+        const user = await env.PRO_CODES_KV.get('account:' + email, 'json');
+        if (!user) return Response.json(generic,{headers:cors});
+        const rateKey = 'password-reset-rate:' + email;
+        if (await env.PRO_CODES_KV.get(rateKey)) return Response.json(generic,{headers:cors});
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+        const otp = String(random[0] % 1000000).padStart(6,'0');
+        const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email + ':' + otp + ':' + env.WEBHOOK_SECRET));
+        const otpHash = bytesToHex(new Uint8Array(digest));
+        await env.PRO_CODES_KV.put('password-reset:' + email,JSON.stringify({otpHash,createdAt:Date.now(),attempts:0}),{expirationTtl:600});
+        await env.PRO_CODES_KV.put(rateKey,'1',{expirationTtl:60});
+        const mail = await fetch('https://api.resend.com/emails',{
+          method:'POST',
+          headers:{'Authorization':'Bearer ' + env.RESEND_API_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({
+            from:env.FROM_EMAIL,
+            to:[email],
+            subject:'Your World Tool Box Pro password reset code',
+            text:'Your password reset code is ' + otp + '. It expires in 10 minutes and can be used once. If you did not request this, ignore this email.'
+          })
+        });
+        if (!mail.ok) {
+          await env.PRO_CODES_KV.delete('password-reset:' + email);
+          return Response.json({ok:false,error:'Could not send the reset email. Please try again later.'},{status:502,headers:cors});
+        }
+        return Response.json(generic,{headers:cors});
+      } catch (_) {
+        return Response.json({ok:false,error:'Password reset request failed. Please try again.'},{status:500,headers:cors});
+      }
+    }
+
+    if (url.pathname === '/api/reset-password' && request.method === 'POST') {
+      try {
+        if (!env.PRO_CODES_KV || !env.WEBHOOK_SECRET) return Response.json({ok:false,error:'Password reset is temporarily unavailable.'},{status:503,headers:cors});
+        const body = await request.json();
+        const email = String(body.email || '').trim().toLowerCase();
+        const otp = String(body.otp || '').trim();
+        const newPassword = String(body.newPassword || '');
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !/^\\d{6}$/.test(otp) || newPassword.length < 8) {
+          return Response.json({ok:false,error:'Enter a valid email, 6-digit code, and a password of at least 8 characters.'},{status:400,headers:cors});
+        }
+        const resetKey = 'password-reset:' + email;
+        const reset = await env.PRO_CODES_KV.get(resetKey,'json');
+        if (!reset || Date.now() - reset.createdAt > 600000) {
+          return Response.json({ok:false,error:'The code is invalid or expired. Request a new code.'},{status:400,headers:cors});
+        }
+        if (Number(reset.attempts || 0) >= 5) {
+          await env.PRO_CODES_KV.delete(resetKey);
+          return Response.json({ok:false,error:'Too many incorrect attempts. Request a new code.'},{status:429,headers:cors});
+        }
+        const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email + ':' + otp + ':' + env.WEBHOOK_SECRET));
+        const suppliedHash = bytesToHex(new Uint8Array(digest));
+        if (!constantTimeEqual(suppliedHash,reset.otpHash)) {
+          reset.attempts = Number(reset.attempts || 0) + 1;
+          await env.PRO_CODES_KV.put(resetKey,JSON.stringify(reset),{expirationTtl:Math.max(1,Math.ceil((600000-(Date.now()-reset.createdAt))/1000))});
+          return Response.json({ok:false,error:'The code is incorrect or expired.'},{status:400,headers:cors});
+        }
+        const accountKey = 'account:' + email;
+        const user = await env.PRO_CODES_KV.get(accountKey,'json');
+        if (!user) {
+          await env.PRO_CODES_KV.delete(resetKey);
+          return Response.json({ok:false,error:'Account not found. Please sign up first.'},{status:404,headers:cors});
+        }
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        user.salt = bytesToHex(salt);
+        user.passwordHash = await hashPassword(newPassword,salt);
+        user.authVersion = Number(user.authVersion || 0) + 1;
+        user.passwordChangedAt = Date.now();
+        await env.PRO_CODES_KV.put(accountKey,JSON.stringify(user));
+        await env.PRO_CODES_KV.delete(resetKey);
+        await env.PRO_CODES_KV.delete('password-reset-rate:' + email);
+        return Response.json({ok:true,message:'Password updated. Please log in with your new password.'},{headers:cors});
+      } catch (_) {
+        return Response.json({ok:false,error:'Password update failed. Please request a new code and try again.'},{status:500,headers:cors});
+      }
     }
 
     if (url.pathname === '/api/me' && request.method === 'GET') {
@@ -577,7 +666,7 @@ async function verifyPassword(password, user) {
 function hexToBytes(hex) { return new Uint8Array((hex.match(/.{1,2}/g)||[]).map(x=>parseInt(x,16))); }
 async function createAccountToken(env,email) {
   if(!env.WEBHOOK_SECRET) throw new Error('Auth signing secret missing');
-  const payload=btoa(JSON.stringify({sub:email,exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const account=await env.PRO_CODES_KV.get('account:'+email,'json');\n  const payload=btoa(JSON.stringify({sub:email,v:Number(account?.authVersion||0),exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
   return payload+'.'+bytesToHex(new Uint8Array(sig));
@@ -591,7 +680,7 @@ async function accountEmailFromRequest(request,env) {
     const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
     if(!constantTimeEqual(bytesToHex(new Uint8Array(sig)),signature)) return '';
     const decoded=JSON.parse(atob(payload.replace(/-/g,'+').replace(/_/g,'/')));
-    return decoded.exp>Date.now()?String(decoded.sub||'').toLowerCase():'';
+    if (decoded.exp <= Date.now()) return '';\n    const email=String(decoded.sub||'').toLowerCase();\n    const user=await env.PRO_CODES_KV.get('account:'+email,'json');\n    return user && Number(decoded.v||0)===Number(user.authVersion||0) ? email : '';
   } catch (_) { return ''; }
 }
 function publicAccount(user) {
