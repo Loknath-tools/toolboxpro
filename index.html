@@ -1100,7 +1100,7 @@
         function parsePageIndices(inputStr, totalPages) {
             if (!inputStr || !inputStr.trim() || !Number.isInteger(totalPages) || totalPages < 1) return [];
             const tokens = inputStr.split(',').map((s) => s.trim());
-            if (tokens.some((s) => !/^\\d+$/.test(s))) return [];
+            if (tokens.some((s) => !/^\d+$/.test(s))) return [];
             const nums = tokens.map(Number);
             if (nums.some((n) => !Number.isSafeInteger(n) || n < 1 || n > totalPages)) return [];
             return nums.map((n) => n - 1);
@@ -1716,7 +1716,7 @@
 
                 if (id === 'random-number-generator') {
                     const raw = (param || '1,100,5').split(',').map((x) => x.trim());
-                    if (raw.length > 3 || raw.some(x => x !== '' && !/^-?\\d+$/.test(x))) { setUtilStatus('Use whole numbers: minimum,maximum,count (e.g., 1,100,5).', true); return; }
+                    if (raw.length > 3 || raw.some(x => x !== '' && !/^-?\d+$/.test(x))) { setUtilStatus('Use whole numbers: minimum,maximum,count (e.g., 1,100,5).', true); return; }
                     const min = raw[0] === '' || raw[0] === undefined ? 1 : Number(raw[0]);
                     const max = raw[1] === '' || raw[1] === undefined ? 100 : Number(raw[1]);
                     const cnt = raw[2] === '' || raw[2] === undefined ? 5 : Number(raw[2]);
