@@ -640,6 +640,8 @@
             <div id="proStatusBox" class="mb-3 p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-xs text-slate-700 dark:text-slate-200">
                 Status: <strong id="proPlanStatusText">Free Plan</strong>
             </div>
+            <p id="proBuyerAccount" class="text-xs text-emerald-600 dark:text-emerald-300 mb-3"></p>
+            <p class="text-xs text-amber-600 dark:text-amber-300 mb-3">Important: Pay with the same email address shown above so your activation key is delivered to the correct account.</p>
 
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" for="proCodeInput">
                 Enter Activation / Renewal Code from Email:
@@ -661,9 +663,9 @@
                 </div>
                 <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200 mb-2">Choose a Gumroad plan</p>
                 <div class="grid grid-cols-3 gap-2">
-                    <a href="https://lokusdas.gumroad.com/l/bqhwix" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Monthly<br>30 Days</a>
-                    <a href="https://lokusdas.gumroad.com/l/ktrfds" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Quarterly<br>90 Days</a>
-                    <a href="https://lokusdas.gumroad.com/l/kvwqxff" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Yearly<br>365 Days</a>
+                    <a id="gumroadMonthly" href="https://lokusdas.gumroad.com/l/bqhwix" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Monthly<br>30 Days</a>
+                    <a id="gumroadQuarterly" href="https://lokusdas.gumroad.com/l/ktrfds" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Quarterly<br>90 Days</a>
+                    <a id="gumroadYearly" href="https://lokusdas.gumroad.com/l/kvwqxff" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold text-center">Yearly<br>365 Days</a>
                 </div>
             </div>
         </div>
@@ -879,7 +881,24 @@
         }
 
         function openProModal() {
+            const token = getWtbToken();
+            if (!token || !window.WTB_USER) {
+                openWtbAuthMode('login');
+                return;
+            }
             checkProExpiry();
+            const email = String(window.WTB_USER.email || '').trim().toLowerCase();
+            const buyerNote = document.getElementById('proBuyerAccount');
+            if (buyerNote) buyerNote.textContent = 'Buying for account: ' + email + '. Use this same email at Razorpay checkout.';
+            const gumroadPlans = [
+                ['gumroadMonthly', 'https://lokusdas.gumroad.com/l/bqhwix'],
+                ['gumroadQuarterly', 'https://lokusdas.gumroad.com/l/ktrfds'],
+                ['gumroadYearly', 'https://lokusdas.gumroad.com/l/kvwqxff']
+            ];
+            for (const [id, base] of gumroadPlans) {
+                const link = document.getElementById(id);
+                if (link) link.href = base + '?wanted=true&email=' + encodeURIComponent(email);
+            }
             document.getElementById('proCodeMsg').textContent = '';
             const modal = document.getElementById('proModal');
             modal.classList.remove('hidden');
@@ -2097,7 +2116,7 @@
                 </div>
 
                 <div style="border-top:1px solid #334155;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <a href="#pricing" onclick="closeWtbModal()" style="text-align:center;padding:10px;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;text-decoration:none;font-size:13px;">🔄 Renew / Buy Plan</a>
+                    <button type="button" onclick="closeWtbModal();openProModal();" style="text-align:center;padding:10px;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;border:0;cursor:pointer;font-size:13px;">🔄 Renew / Buy Plan</button>
                     <button type="button" onclick="logoutWtb()" style="padding:10px;border-radius:8px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;font-size:13px;">Log Out</button>
                 </div>
             `;
