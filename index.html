@@ -2035,7 +2035,7 @@
                 <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">Your Pro subscription and plan dates stay linked to your account.</p>
                 <input id="wtbSignName" type="text" placeholder="Full Name" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <input id="wtbSignEmail" type="email" placeholder="Email Address" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
-                <input id="wtbSignPass" type="password" placeholder="Create Password (min 6 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+                <input id="wtbSignPass" type="password" minlength="8" autocomplete="new-password" placeholder="Create Password (min 8 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <div id="wtbAuthMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
                 <button type="button" onclick="submitWtbSignup()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#10b981;color:#0f172a;font-weight:700;cursor:pointer;">Sign Up</button>
                 <p style="margin-top:12px;font-size:13px;text-align:center;"><button type="button" onclick="renderLoginView()" style="background:none;border:none;padding:0;color:#38bdf8;cursor:pointer;text-decoration:underline;">Already have an account? Log In</button></p>
@@ -2049,7 +2049,7 @@
                 <input id="wtbResetEmail" type="email" placeholder="Registered Email" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <button type="button" onclick="sendWtbResetOtp()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;margin-bottom:12px;">Send OTP</button>
                 <input id="wtbResetOtp" type="text" placeholder="6-digit OTP" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
-                <input id="wtbResetNewPass" type="password" placeholder="New Password (min 6 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
+                <input id="wtbResetNewPass" type="password" minlength="8" autocomplete="new-password" placeholder="New Password (min 8 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <div id="wtbAuthMsg" style="color:#fbbf24;font-size:13px;margin-bottom:8px;"></div>
                 <button type="button" onclick="confirmWtbReset()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Update Password</button>
                 <p style="margin-top:10px;font-size:13px;text-align:center;"><button type="button" onclick="renderLoginView()" style="background:none;border:none;padding:0;color:#38bdf8;cursor:pointer;text-decoration:underline;">Back to Log In</button></p>
