@@ -1957,9 +1957,26 @@
 
                 if (id === 'csv-to-json') {
                     const delim = param || ',';
-                    const rows = txt.trim().split('\n').map((r) => r.split(delim).map((c) => c.trim()));
-                    if (rows.length < 2) { setUtilStatus('Provide header row and data rows.', true); return; }
+                    if (delim.length !== 1) { setUtilStatus('Use a single-character CSV delimiter.', true); return; }
+                    const rows = [];
+                    let row = [], cell = '', quoted = false;
+                    for (let i = 0; i < txt.length; i++) {
+                        const ch = txt[i];
+                        if (quoted) {
+                            if (ch === '"' && txt[i + 1] === '"') { cell += '"'; i++; }
+                            else if (ch === '"') quoted = false;
+                            else cell += ch;
+                        } else if (ch === '"' && cell === '') quoted = true;
+                        else if (ch === delim) { row.push(cell.trim()); cell = ''; }
+                        else if (ch === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+                        else if (ch !== '\r') cell += ch;
+                    }
+                    if (quoted) { setUtilStatus('CSV contains an unmatched quotation mark.', true); return; }
+                    if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
+                    while (rows.length && rows[rows.length - 1].every(v => v === '')) rows.pop();
+                    if (rows.length < 2) { setUtilStatus('Provide a header row and at least one data row.', true); return; }
                     const headers = rows[0];
+                    if (headers.some(h => !h)) { setUtilStatus('CSV headers cannot be empty.', true); return; }
                     const objs = rows.slice(1).map((r) => {
                         const o = {};
                         headers.forEach((h, idx) => { o[h] = r[idx] || ''; });
