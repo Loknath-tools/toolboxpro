@@ -1480,8 +1480,14 @@
                             const pw = doc.internal.pageSize.getWidth();
                             doc.addImage(dataUrl, 'JPEG', 0, 0, pw, (c.height / c.width) * pw);
                         }
-                        doc.save(key === 'pdf-redact' ? 'redacted-document.pdf' : 'compressed-document.pdf');
-                        setSuiteStatus('Processed PDF downloaded!', false);
+                        const outputBlob = doc.output('blob');
+                        if (key === 'compress-pdf' && outputBlob.size >= activePdfFiles[0].size) {
+                            setSuiteStatus('This PDF could not be reduced at the selected quality. Try a lower quality value (for example 0.4). No larger file was downloaded.', true);
+                            showSuiteOutput(`Original: ${(activePdfFiles[0].size / 1024).toFixed(1)} KB\\nProcessed: ${(outputBlob.size / 1024).toFixed(1)} KB`);
+                            return;
+                        }
+                        downloadBlobFile(outputBlob, key === 'pdf-redact' ? 'redacted-document.pdf' : 'compressed-document.pdf');
+                        setSuiteStatus(key === 'compress-pdf' ? `Compressed PDF downloaded (${(outputBlob.size / 1024).toFixed(1)} KB).` : 'Processed PDF downloaded!', false);
                         return;
                     }
                     const zip = new window.JSZip();
