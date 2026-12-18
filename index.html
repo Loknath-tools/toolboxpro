@@ -1098,11 +1098,12 @@
         }
 
         function parsePageIndices(inputStr, totalPages) {
-            if (!inputStr || !inputStr.trim()) return [];
-            return inputStr
-                .split(',')
-                .map((s) => parseInt(s.trim(), 10) - 1)
-                .filter((n) => !Number.isNaN(n) && n >= 0 && n < totalPages);
+            if (!inputStr || !inputStr.trim() || !Number.isInteger(totalPages) || totalPages < 1) return [];
+            const tokens = inputStr.split(',').map((s) => s.trim());
+            if (tokens.some((s) => !/^\\d+$/.test(s))) return [];
+            const nums = tokens.map(Number);
+            if (nums.some((n) => !Number.isSafeInteger(n) || n < 1 || n > totalPages)) return [];
+            return nums.map((n) => n - 1);
         }
 
         async function extractPdfSelectableText(arrayBuffer) {
@@ -1304,6 +1305,7 @@
                     if (!delSet.size) { setSuiteStatus('Enter valid page numbers to remove.', true); return; }
                     const keep = [];
                     for (let i = 0; i < total; i++) if (!delSet.has(i)) keep.push(i);
+                    if (!keep.length) { setSuiteStatus('You cannot delete every page from a PDF.', true); return; }
                     const outDoc = await PDFDocument.create();
                     (await outDoc.copyPages(pdfDoc, keep)).forEach((p) => outDoc.addPage(p));
                     downloadBlobFile(new Blob([await outDoc.save()], { type: 'application/pdf' }), 'pages-deleted.pdf');
@@ -1707,11 +1709,12 @@
                 }
 
                 if (id === 'random-number-generator') {
-                    const [minV, maxV, cntV] = (param || '1,100,5').split(',').map((x) => parseInt(x.trim(), 10));
-                    const min = Number.isNaN(minV) ? 1 : minV;
-                    const max = Number.isNaN(maxV) ? 100 : maxV;
-                    const cnt = Math.min(50, Math.max(1, Number.isNaN(cntV) ? 1 : cntV));
-                    if (min > max) { setUtilStatus('Minimum must be less than or equal to maximum.', true); return; }
+                    const raw = (param || '1,100,5').split(',').map((x) => x.trim());
+                    if (raw.length > 3 || raw.some(x => x !== '' && !/^-?\\d+$/.test(x))) { setUtilStatus('Use whole numbers: minimum,maximum,count (e.g., 1,100,5).', true); return; }
+                    const min = raw[0] === '' || raw[0] === undefined ? 1 : Number(raw[0]);
+                    const max = raw[1] === '' || raw[1] === undefined ? 100 : Number(raw[1]);
+                    const cnt = raw[2] === '' || raw[2] === undefined ? 5 : Number(raw[2]);
+                    if (![min, max, cnt].every(Number.isSafeInteger) || min > max || max - min > 1000000000 || cnt < 1 || cnt > 50) { setUtilStatus('Use safe whole numbers, minimum ≤ maximum, and count from 1 to 50.', true); return; }
                     const arr = [];
                     for (let i = 0; i < cnt; i++) arr.push(Math.floor(Math.random() * (max - min + 1)) + min);
                     showUtilResult(arr.join(', '));
@@ -1977,9 +1980,11 @@
                     if (rows.length < 2) { setUtilStatus('Provide a header row and at least one data row.', true); return; }
                     const headers = rows[0];
                     if (headers.some(h => !h)) { setUtilStatus('CSV headers cannot be empty.', true); return; }
+                    if (new Set(headers).size !== headers.length) { setUtilStatus('CSV header names must be unique.', true); return; }
+                    if (rows.slice(1).some(r => r.length > headers.length)) { setUtilStatus('A CSV row has more columns than the header row.', true); return; }
                     const objs = rows.slice(1).map((r) => {
-                        const o = {};
-                        headers.forEach((h, idx) => { o[h] = r[idx] || ''; });
+                        const o = Object.create(null);
+                        headers.forEach((h, idx) => { o[h] = r[idx] === undefined ? '' : r[idx]; });
                         return o;
                     });
                     showUtilResult(JSON.stringify(objs, null, 2));
@@ -1997,6 +2002,7 @@
 
                 if (id === 'html-tag-remover') {
                     const parsed = new DOMParser().parseFromString(txt, 'text/html');
+                    parsed.querySelectorAll('script,style,noscript,template').forEach((node) => node.remove());
                     showUtilResult((parsed.body.textContent || '').trim());
                     setUtilStatus('HTML tags removed!', false);
                     return;
