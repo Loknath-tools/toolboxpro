@@ -76,6 +76,43 @@ export default {
       }
     }
 
+    // Admin-only test activation: creates a testOnly key and emails it.
+    // Such keys are permanently rejected by /api/activate and cannot grant live Premium.
+    if (url.pathname === '/api/test-activation-key') {
+      if (request.method !== 'POST') {
+        return Response.json({ ok: false, error: 'Use POST method' }, { status: 405, headers: cors });
+      }
+      if (!env.WEBHOOK_SECRET || !constantTimeEqual(request.headers.get('x-webhook-secret') || '', env.WEBHOOK_SECRET)) {
+        return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: cors });
+      }
+      if (!env.PRO_CODES_KV || !env.RESEND_API_KEY || !env.FROM_EMAIL) {
+        return Response.json({ ok: false, error: 'Key or email configuration missing' }, { status: 503, headers: cors });
+      }
+      try {
+        const body = await request.json();
+        const email = String(body.email || '').trim().toLowerCase();
+        const days = Number(body.days || 30);
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          return Response.json({ ok: false, error: 'A valid email address is required' }, { status: 400, headers: cors });
+        }
+        if (![30, 90, 365].includes(days)) {
+          return Response.json({ ok: false, error: 'days must be 30, 90, or 365' }, { status: 400, headers: cors });
+        }
+        const activationKey = generateRandomKey();
+        await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
+          email, days, used: false, testOnly: true, createdAt: Date.now(), provider: 'manual_test'
+        }));
+        const emailResult = await sendProKeyEmail(env, email, activationKey, days);
+        return Response.json({
+          ok: emailResult.ok, test: true, keyIssued: true, emailSent: emailResult.ok,
+          livePremiumGranted: false, activationAllowed: false, days,
+          ...(emailResult.ok ? {} : { resendStatus: emailResult.status, error: 'Test key stored but email delivery failed' })
+        }, { status: emailResult.ok ? 200 : 502, headers: cors });
+      } catch (err) {
+        return Response.json({ ok: false, test: true, error: 'Test key creation failed' }, { status: 400, headers: cors });
+      }
+    }
+
     // Test-mode Razorpay webhook: validates signature, issues a clearly test-only key,
     // and emails it. Test-only keys are rejected by /api/activate and cannot grant live access.
     if (url.pathname === '/api/payment-webhook-test') {
