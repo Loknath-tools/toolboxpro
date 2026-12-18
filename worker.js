@@ -184,10 +184,17 @@ export default {
           return Response.json({ ok: true, test: true, keyIssued: false }, { headers: cors });
         }
         const productId = String(sale.product_id || '');
+        const productPermalink = String(sale.product_permalink || ping.get('product_permalink') || ping.get('short_product_id') || '').toLowerCase();
         let days = 0;
-        if (env.GUMROAD_MONTHLY_PRODUCT_ID && productId === env.GUMROAD_MONTHLY_PRODUCT_ID) days = 30;
-        if (env.GUMROAD_QUARTERLY_PRODUCT_ID && productId === env.GUMROAD_QUARTERLY_PRODUCT_ID) days = 90;
-        if (env.GUMROAD_YEARLY_PRODUCT_ID && productId === env.GUMROAD_YEARLY_PRODUCT_ID) days = 365;
+        // Prefer verified Gumroad sale permalink so custom URL slugs can map plans
+        // without requiring the seller to locate opaque product IDs.
+        if (productPermalink === 'bqhwix') days = 30;
+        if (productPermalink === 'ktrfds') days = 90;
+        if (productPermalink === 'kvwqxff') days = 365;
+        // Keep product-ID environment mappings as a fallback for existing setups.
+        if (!days && env.GUMROAD_MONTHLY_PRODUCT_ID && productId === env.GUMROAD_MONTHLY_PRODUCT_ID) days = 30;
+        if (!days && env.GUMROAD_QUARTERLY_PRODUCT_ID && productId === env.GUMROAD_QUARTERLY_PRODUCT_ID) days = 90;
+        if (!days && env.GUMROAD_YEARLY_PRODUCT_ID && productId === env.GUMROAD_YEARLY_PRODUCT_ID) days = 365;
         if (!days) return Response.json({ ok: false, error: 'Verified product is not mapped to a subscription plan' }, { status: 422, headers: cors });
         const email = String(sale.email || '').trim().toLowerCase();
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
