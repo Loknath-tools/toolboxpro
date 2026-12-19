@@ -714,7 +714,7 @@
             { id: 'pdf-header-footer', kind: 'pdf', cat: 'edit', badge: 'New', icon: 'fa-solid fa-heading', title: 'PDF Header & Footer', desc: 'Add a custom header and footer with page numbers to every PDF page.', accept: '.pdf,application/pdf', optLabel: 'Header text:', optPlaceholder: 'World Tool Box Pro' },
             { id: 'pdf-booklet-maker', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-book-open', title: 'PDF Booklet Page Order (Basic)', desc: 'Reorder pages into a basic duplex-booklet sequence; pages are not placed two-up on sheets.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'booklet-layout.pdf' },
             { id: 'pdf-password-protect', kind: 'pdf', cat: 'edit', badge: 'Unavailable', icon: 'fa-solid fa-lock', title: 'PDF Password Protect', desc: 'Secure PDF encryption is not supported by the current browser engine. This tool will not create an unprotected file and label it as protected.', accept: '.pdf,application/pdf', optLabel: 'Password:', optPlaceholder: 'Enter password' },
-            { id: 'pdf-to-powerpoint', kind: 'pdf', cat: 'convert', badge: 'ZIP', icon: 'fa-solid fa-file-powerpoint', title: 'PDF Pages to PNG Slides (ZIP)', desc: 'Export each PDF page as a PNG image inside a ZIP archive; this is not a PPTX file.', accept: '.pdf,application/pdf', optLabel: 'Slide ZIP filename (optional):', optPlaceholder: 'pdf-slides.zip' },
+            { id: 'pdf-to-powerpoint', kind: 'pdf', cat: 'convert', badge: 'PPTX', icon: 'fa-solid fa-file-powerpoint', title: 'PDF to PowerPoint', desc: 'Create a real PPTX presentation with each PDF page as a full-slide image. Slide contents are images, not editable text.', accept: '.pdf,application/pdf', optLabel: 'PowerPoint filename (optional):', optPlaceholder: 'pdf-slides.pptx' },
             { id: 'pdf-form-filler', kind: 'pdf', cat: 'edit', badge: 'Basic', icon: 'fa-solid fa-square-check', title: 'Stamp Text on PDF', desc: 'Add a text stamp to every page. This does not fill interactive PDF form fields.', accept: '.pdf,application/pdf', optLabel: 'Field text to fill/stamp:', optPlaceholder: 'Completed' },
             { id: 'advanced-ocr', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-eye', title: 'Advanced OCR', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
             { id: 'pdf-redact', kind: 'pdf', cat: 'edit', badge: 'Limited', icon: 'fa-solid fa-user-secret', title: 'Cover Top Strip on PDF Pages', desc: 'Permanently rasterize pages and cover the top 12% of every page; this is not a selectable-region redaction tool.', accept: '.pdf,application/pdf', optLabel: 'Redaction quality (0.4 to 0.9):', optPlaceholder: '0.75' },
@@ -722,6 +722,7 @@
             { id: 'pdf-key-points-summary', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-sparkles', title: 'PDF Key Points Summary', desc: 'Create an on-device extractive summary and key points from a text PDF.', accept: '.pdf,application/pdf', optLabel: 'Number of key points (default 6):', optPlaceholder: '6' },
             { id: 'pdf-text-translator', kind: 'pdf', cat: 'ocr', badge: 'Free workflow', icon: 'fa-solid fa-language', title: 'PDF Text Translator (Free)', desc: 'Extract PDF text on your device and open in free Google Translate without a paid API.', accept: '.pdf,application/pdf', optLabel: 'Target language (bn, hi, or en):', optPlaceholder: 'bn' },
             { id: 'compress-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
+            { id: 'powerpoint-to-pdf', kind: 'pdf', cat: 'convert', badge: 'PPTX', icon: 'fa-solid fa-file-pdf', title: 'PowerPoint to PDF (Text Only)', desc: 'Extract text from PPTX slides into a readable PDF. Original slide design, images, charts and animations are not preserved.', accept: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', optLabel: 'PDF filename (optional):', optPlaceholder: 'powerpoint-text.pdf' },
             { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'DOC', icon: 'fa-solid fa-file-word', title: 'PDF Text to Word-Compatible DOC', desc: 'Export selectable PDF text as a simple Word-compatible .doc file; complex layout and images are not preserved.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
             { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word Text to PDF', desc: 'Convert extracted DOCX text to PDF; tables, images and advanced formatting may not be preserved.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
             { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
@@ -1241,6 +1242,32 @@
             return canvases;
         }
 
+        // Build a standards-based PPTX package with each rendered PDF page as a slide image.
+        async function buildImageSlidesPptx(canvases) {
+            if (!window.JSZip) throw new Error('ZIP/PPTX library did not load.');
+            const zip = new window.JSZip();
+            const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const slideIds = canvases.map((_, i) => '<p:sldId id="' + (256 + i) + '" r:id="rId' + (i + 1) + '"/>').join('');
+            const presRels = canvases.map((_, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + (i + 1) + '.xml"/>').join('');
+            const overrides = canvases.map((_, i) => '<Override PartName="/ppt/slides/slide' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('');
+            zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' + overrides + '</Types>');
+            zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>');
+            zip.file('ppt/presentation.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rIdMaster"/></p:sldMasterIdLst><p:sldIdLst>' + slideIds + '</p:sldIdLst><p:sldSz cx="9144000" cy="5143500" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
+            zip.file('ppt/_rels/presentation.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + presRels + '<Relationship Id="rIdMaster" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/></Relationships>');
+            zip.file('ppt/slideLayouts/slideLayout1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvGrpSpPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>');
+            zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>');
+            zip.file('ppt/slideMasters/slideMaster1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvGrpSpPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap accent1="4F81BD" accent2="C0504D" accent3="9BBB59" accent4="8064A2" accent5="4BACC6" accent6="F79646" bg1="FFFFFF" bg2="E7E6E6" tx1="000000" tx2="44546A" hlink="0563C1" folHlink="954F72"/><p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles/></p:sldMaster>');
+            zip.file('ppt/slideMasters/_rels/slideMaster1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>');
+            zip.file('ppt/theme/theme1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F497D"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="4F81BD"/></a:accent1><a:accent2><a:srgbClr val="C0504D"/></a:accent2><a:accent3><a:srgbClr val="9BBB59"/></a:accent3><a:accent4><a:srgbClr val="8064A2"/></a:accent4><a:accent5><a:srgbClr val="4BACC6"/></a:accent5><a:accent6><a:srgbClr val="F79646"/></a:accent6><a:hlink><a:srgbClr val="0000FF"/></a:hlink><a:folHlink><a:srgbClr val="800080"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Aptos Display"/></a:majorFont><a:minorFont><a:latin typeface="Aptos"/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>');
+            for (let i = 0; i < canvases.length; i++) {
+                const n = i + 1;
+                zip.file('ppt/media/image' + n + '.png', canvases[i].toDataURL('image/png').split(',')[1], { base64: true });
+                zip.file('ppt/slides/slide' + n + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvGrpSpPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:pic><p:nvPicPr><p:cNvPr id="2" name="PDF page ' + n + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9144000" cy="5143500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>');
+                zip.file('ppt/slides/_rels/slide' + n + '.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' + n + '.png"/></Relationships>');
+            }
+            return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+        }
+
         async function ensureTesseractLoaded() {
             if (window.Tesseract) return window.Tesseract;
             await new Promise((resolve, reject) => {
@@ -1596,12 +1623,47 @@
                         setSuiteStatus(key === 'compress-pdf' ? `Compressed PDF downloaded (${(outputBlob.size / 1024).toFixed(1)} KB).` : 'Processed PDF downloaded!', false);
                         return;
                     }
+                    if (key === 'pdf-to-powerpoint') {
+                        const pptxBlob = await buildImageSlidesPptx(canvases);
+                        downloadBlobFile(pptxBlob, (optVal || 'pdf-slides.pptx').replace(/\\.zip$/i, '.pptx'));
+                        setSuiteStatus('PowerPoint presentation downloaded. Each slide contains the corresponding PDF page as an image.', false);
+                        return;
+                    }
                     const zip = new window.JSZip();
                     for (let i = 0; i < canvases.length; i++) {
                         zip.file(`page-${i + 1}.png`, canvases[i].toDataURL('image/png').split(',')[1], { base64: true });
                     }
                     downloadBlobFile(await zip.generateAsync({ type: 'blob' }), optVal || 'pdf-pages.zip');
                     setSuiteStatus('ZIP archive downloaded!', false);
+                    return;
+                }
+
+                if (key === 'powerpoint-to-pdf') {
+                    if (!window.JSZip || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PPTX or PDF library did not load.');
+                    const pptx = await window.JSZip.loadAsync(primaryBuf);
+                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\\d+)/)[1]) - Number(b.match(/slide(\\d+)/)[1]));
+                    if (!slidePaths.length) throw new Error('No PowerPoint slides were found. Please upload a valid .pptx file.');
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+                    let first = true, extractedCount = 0;
+                    for (let i = 0; i < slidePaths.length; i++) {
+                        const xml = await pptx.file(slidePaths[i]).async('text');
+                        const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+                        if (parsed.querySelector('parsererror')) throw new Error('A PowerPoint slide could not be read.');
+                        const textRuns = Array.from(parsed.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 't')).map(n => n.textContent || '').filter(t => t.trim());
+                        if (!first) doc.addPage();
+                        first = false;
+                        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+                        doc.text('Slide ' + (i + 1), 40, 42);
+                        doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+                        const raw = textRuns.join('  ');
+                        const lines = doc.splitTextToSize(raw || '[No readable text on this slide]', 515);
+                        let y = 68;
+                        for (const line of lines) { if (y > 780) { doc.addPage(); y = 45; } doc.text(line, 40, y); y += 15; }
+                        extractedCount += textRuns.length;
+                    }
+                    downloadBlobFile(doc.output('blob'), (optVal || 'powerpoint-text.pdf').replace(/\\.pptx$/i, '.pdf'));
+                    setSuiteStatus('PDF created from ' + slidePaths.length + ' slides. Extracted ' + extractedCount + ' text items; slide design, pictures and animations are not included.', false);
                     return;
                 }
 
