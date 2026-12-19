@@ -339,16 +339,19 @@ export default {
           return Response.json({ ok: true, revoked: true, keyRevoked: true, accountRevoked }, { headers: cors });
         }
 
-        // Only payment.captured contains the verified payment object needed for fulfilment.
-        if (data.event !== 'payment.captured') {
+        // Payment Link buttons use payment_link.paid; direct gateway checkouts use payment.captured.
+        const isPaymentLinkPaid = data.event === 'payment_link.paid';
+        if (data.event !== 'payment.captured' && !isPaymentLinkPaid) {
           return Response.json({ ok: true, ignored: true, event: data.event || 'unknown' }, { headers: cors });
         }
         const payment = data?.payload?.payment?.entity;
-        if (!payment || payment.status !== 'captured' || payment.captured !== true || !payment.id) {
-          return Response.json({ ok: true, ignored: true, reason: 'Payment is not captured' }, { headers: cors });
+        const paymentLink = isPaymentLinkPaid ? data?.payload?.payment_link?.entity : null;
+        if (!payment || payment.status !== 'captured' || payment.captured !== true || !payment.id ||
+            (isPaymentLinkPaid && (!paymentLink || paymentLink.status !== 'paid'))) {
+          return Response.json({ ok: true, ignored: true, reason: 'Payment is not fully captured or Payment Link is not paid' }, { headers: cors });
         }
         const paymentId = String(payment.id);
-        const email = String(payment.email || payment.notes?.email || '').trim().toLowerCase();
+        const email = String(payment.email || paymentLink?.customer?.email || paymentLink?.customer_details?.email || payment.notes?.email || '').trim().toLowerCase();
         if (!email || email === 'void@razorpay.com' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ ok: false, error: 'A real buyer email is required; Razorpay placeholder emails are not accepted' }, { status: 400, headers: cors });
         }
