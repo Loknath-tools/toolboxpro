@@ -1186,7 +1186,7 @@
                 }
                 return cells.map(cell => ({
                     x: cell.x,
-                    text: cell.items.map(v => v.text).join(' ').replace(/\\s+/g, ' ').trim()
+                    text: cell.items.map(v => v.text).join(' ').replace(/\s+/g, ' ').trim()
                 })).filter(cell => cell.text);
             });
 
@@ -1625,7 +1625,7 @@
                     }
                     if (key === 'pdf-to-powerpoint') {
                         const pptxBlob = await buildImageSlidesPptx(canvases);
-                        downloadBlobFile(pptxBlob, (optVal || 'pdf-slides.pptx').replace(/\\.zip$/i, '.pptx'));
+                        downloadBlobFile(pptxBlob, (optVal || 'pdf-slides.pptx').replace(/\.zip$/i, '.pptx'));
                         setSuiteStatus('PowerPoint presentation downloaded. Each slide contains the corresponding PDF page as an image.', false);
                         return;
                     }
@@ -1641,7 +1641,7 @@
                 if (key === 'powerpoint-to-pdf') {
                     if (!window.JSZip || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PPTX or PDF library did not load.');
                     const pptx = await window.JSZip.loadAsync(primaryBuf);
-                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\\d+)/)[1]) - Number(b.match(/slide(\\d+)/)[1]));
+                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\\d+)/)[1]));
                     if (!slidePaths.length) throw new Error('No PowerPoint slides were found. Please upload a valid .pptx file.');
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -1662,7 +1662,7 @@
                         for (const line of lines) { if (y > 780) { doc.addPage(); y = 45; } doc.text(line, 40, y); y += 15; }
                         extractedCount += textRuns.length;
                     }
-                    downloadBlobFile(doc.output('blob'), (optVal || 'powerpoint-text.pdf').replace(/\\.pptx$/i, '.pdf'));
+                    downloadBlobFile(doc.output('blob'), (optVal || 'powerpoint-text.pdf').replace(/\.pptx$/i, '.pdf'));
                     setSuiteStatus('PDF created from ' + slidePaths.length + ' slides. Extracted ' + extractedCount + ' text items; slide design, pictures and animations are not included.', false);
                     return;
                 }
