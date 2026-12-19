@@ -1649,15 +1649,81 @@
                 }
 
                 if (key === 'excel-to-pdf') {
-                    const wb = window.XLSX.read(primaryBuf, { type: 'array' });
-                    const csvText = window.XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+                    if (!window.XLSX || !window.jspdf || !window.jspdf.jsPDF) {
+                        setSuiteStatus('Excel or PDF library did not load. Check your internet connection and retry.', true);
+                        return;
+                    }
+                    const wb = window.XLSX.read(primaryBuf, { type: 'array', cellDates: true });
+                    const firstSheetName = wb.SheetNames && wb.SheetNames[0];
+                    if (!firstSheetName || !wb.Sheets[firstSheetName]) throw new Error('The workbook has no readable worksheet.');
+                    const ws = wb.Sheets[firstSheetName];
+                    const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false });
+                    if (!rows.length || !rows.some(row => row.some(cell => String(cell).trim() !== ''))) {
+                        throw new Error('The first worksheet is empty. Add data and try again.');
+                    }
+                    const maxCols = Math.max(1, ...rows.map(row => row.length));
+                    const landscape = maxCols > 5;
                     const { jsPDF } = window.jspdf;
-                    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-                    const lines = doc.splitTextToSize(csvText || 'Empty sheet', 515);
-                    let y = 50;
-                    for (const line of lines) { if (y > 780) { doc.addPage(); y = 50; } doc.text(line, 40, y); y += 16; }
+                    const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+                    const pageW = doc.internal.pageSize.getWidth();
+                    const pageH = doc.internal.pageSize.getHeight();
+                    const margin = 34;
+                    const usableW = pageW - margin * 2;
+                    const top = 58;
+                    const bottom = 34;
+                    const sample = rows.slice(0, 80);
+                    const weights = Array.from({ length: maxCols }, (_, col) => {
+                        const longest = Math.max(6, ...sample.map(row => String(row[col] ?? '').length));
+                        return Math.min(2.4, Math.max(0.7, Math.sqrt(longest)));
+                    });
+                    const totalWeight = weights.reduce((a, b) => a + b, 0);
+                    const colWidths = weights.map(w => usableW * w / totalWeight);
+                    const fontSize = maxCols > 8 ? 6.5 : maxCols > 5 ? 7.5 : 9;
+                    const padX = 4, padY = 5, lineH = fontSize * 1.25;
+                    const drawCellText = (value, x, y, width) => {
+                        const text = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+                        const lines = doc.splitTextToSize(text, Math.max(8, width - padX * 2));
+                        doc.text(lines, x + padX, y + padY + fontSize, { baseline: 'alphabetic' });
+                    };
+                    let y = top;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(13);
+                    doc.text(String(firstSheetName).slice(0, 90), margin, 30);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(fontSize);
+                    for (let r = 0; r < rows.length; r++) {
+                        const row = Array.from({ length: maxCols }, (_, c) => String(rows[r][c] ?? ''));
+                        const cellLines = row.map((value, c) => doc.splitTextToSize(value.replace(/\r?\n/g, ' '), Math.max(8, colWidths[c] - padX * 2)));
+                        const rowH = Math.max(18, ...cellLines.map(lines => lines.length * lineH + padY * 2));
+                        if (y + rowH > pageH - bottom) {
+                            doc.addPage();
+                            y = 38;
+                            doc.setFont('helvetica', 'bold');
+                            doc.setFontSize(8);
+                            doc.text(String(firstSheetName).slice(0, 90) + ' (continued)', margin, 24);
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(fontSize);
+                        }
+                        let x = margin;
+                        for (let c = 0; c < maxCols; c++) {
+                            doc.setDrawColor(190);
+                            doc.setLineWidth(0.35);
+                            doc.rect(x, y, colWidths[c], rowH);
+                            if (r === 0) {
+                                doc.setFillColor(235, 240, 248);
+                                doc.rect(x, y, colWidths[c], rowH, 'F');
+                                doc.rect(x, y, colWidths[c], rowH);
+                                doc.setFont('helvetica', 'bold');
+                            } else {
+                                doc.setFont('helvetica', 'normal');
+                            }
+                            drawCellText(row[c], x, y, colWidths[c]);
+                            x += colWidths[c];
+                        }
+                        y += rowH;
+                    }
                     doc.save(optVal || 'excel-to-pdf.pdf');
-                    setSuiteStatus('Excel converted to PDF!', false);
+                    setSuiteStatus('Excel worksheet converted to a paginated PDF table. Only the first worksheet is exported; review very wide sheets for readability.', false);
                     return;
                 }
 
