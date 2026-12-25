@@ -1752,15 +1752,127 @@
                 }
 
                 if (key === 'word-to-pdf') {
-                    const res = await window.mammoth.extractRawText({ arrayBuffer: primaryBuf });
-                    if (!window.jspdf || !window.jspdf.jsPDF) { setSuiteStatus('PDF creation library did not load. Check your internet connection and retry.', true); return; }
+                    if (!window.mammoth || !window.jspdf || !window.jspdf.jsPDF) {
+                        setSuiteStatus('Word or PDF library did not load. Check your internet connection and retry.', true);
+                        return;
+                    }
+                    const converted = await window.mammoth.convertToHtml({ arrayBuffer: primaryBuf });
+                    const parser = new DOMParser();
+                    const parsed = parser.parseFromString(converted.value || '<p>Empty document</p>', 'text/html');
                     const { jsPDF } = window.jspdf;
-                    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-                    const lines = doc.splitTextToSize(res.value || 'Empty document', 515);
-                    let y = 50;
-                    for (const line of lines) { if (y > 780) { doc.addPage(); y = 50; } doc.text(line, 40, y); y += 18; }
+                    const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+                    const pageW = doc.internal.pageSize.getWidth();
+                    const pageH = doc.internal.pageSize.getHeight();
+                    const margin = 42, usableW = pageW - margin * 2, bottom = 46;
+                    let y = 48;
+                    const nextPage = (needed = 18) => {
+                        if (y + needed > pageH - bottom) { doc.addPage(); y = 48; }
+                    };
+                    const drawParagraph = (element, options = {}) => {
+                        const text = (element.textContent || '').replace(/\\s+/g, ' ').trim();
+                        if (!text) { y += 7; return; }
+                        const heading = /^H[1-6]$/.test(element.tagName);
+                        const size = options.size || (heading ? Math.max(13, 22 - Number(element.tagName.slice(1)) * 1.5) : 10.5);
+                        const leading = size * 1.45;
+                        const indent = options.indent || 0;
+                        const lines = doc.splitTextToSize(text, usableW - indent);
+                        nextPage(lines.length * leading + 6);
+                        doc.setFont('helvetica', heading || element.querySelector('strong,b') ? 'bold' : 'normal');
+                        doc.setFontSize(size);
+                        if (heading && y > 55) y += 5;
+                        for (const line of lines) {
+                            nextPage(leading);
+                            doc.text(line, margin + indent, y);
+                            y += leading;
+                        }
+                        y += heading ? 8 : 5;
+                        doc.setFont('helvetica', 'normal');
+                    };
+                    const drawTable = (table) => {
+                        const sourceRows = Array.from(table.querySelectorAll('tr')).map(tr =>
+                            Array.from(tr.querySelectorAll(':scope > th, :scope > td')).map(td => (td.innerText || td.textContent || '').replace(/\\s+/g, ' ').trim())
+                        ).filter(row => row.length);
+                        if (!sourceRows.length) return;
+                        const cols = Math.max(...sourceRows.map(row => row.length));
+                        const colW = usableW / cols;
+                        const font = cols > 6 ? 7 : cols > 4 ? 8 : 9;
+                        const pad = 4, lineH = font * 1.25;
+                        for (let ri = 0; ri < sourceRows.length; ri++) {
+                            const cells = Array.from({ length: cols }, (_, ci) => sourceRows[ri][ci] || '');
+                            const wrapped = cells.map(value => doc.splitTextToSize(value, Math.max(12, colW - pad * 2)));
+                            const lineCount = Math.max(1, ...wrapped.map(lines => lines.length));
+                            let offset = 0;
+                            while (offset < lineCount) {
+                                const maxLines = Math.max(1, Math.floor((pageH - bottom - y - pad * 2) / lineH));
+                                if (maxLines < 1 || y + lineH + pad * 2 > pageH - bottom) { doc.addPage(); y = 48; }
+                                const chunk = Math.min(lineCount - offset, Math.max(1, Math.floor((pageH - bottom - y - pad * 2) / lineH)));
+                                const rowH = chunk * lineH + pad * 2;
+                                let x = margin;
+                                for (let ci = 0; ci < cols; ci++) {
+                                    doc.setDrawColor(185, 192, 202);
+                                    doc.setLineWidth(0.45);
+                                    if (ri === 0) { doc.setFillColor(235, 240, 248); doc.rect(x, y, colW, rowH, 'FD'); }
+                                    else doc.rect(x, y, colW, rowH);
+                                    doc.setFont('helvetica', ri === 0 ? 'bold' : 'normal');
+                                    doc.setFontSize(font);
+                                    const visible = wrapped[ci].slice(offset, offset + chunk);
+                                    if (visible.length) doc.text(visible, x + pad, y + pad + font);
+                                    x += colW;
+                                }
+                                y += rowH;
+                                offset += chunk;
+                                if (offset < lineCount) { doc.addPage(); y = 48; }
+                            }
+                        }
+                        y += 10;
+                    };
+                    const walk = async (node) => {
+                        if (node.nodeType === 3) {
+                            const value = (node.nodeValue || '').replace(/\\s+/g, ' ').trim();
+                            if (value) drawParagraph({ textContent: value, tagName: 'P', querySelector: () => null });
+                            return;
+                        }
+                        if (node.nodeType !== 1) return;
+                        const tag = node.tagName;
+                        if (tag === 'TABLE') { drawTable(node); return; }
+                        if (/^H[1-6]$/.test(tag) || tag === 'P' || tag === 'BLOCKQUOTE' || tag === 'PRE') {
+                            drawParagraph(node, { indent: tag === 'BLOCKQUOTE' ? 18 : 0 });
+                            return;
+                        }
+                        if (tag === 'UL' || tag === 'OL') {
+                            let index = 1;
+                            for (const li of Array.from(node.children).filter(child => child.tagName === 'LI')) {
+                                drawParagraph({ textContent: (tag === 'OL' ? (index++) + '. ' : '• ') + li.textContent, tagName: 'P', querySelector: () => null }, { indent: 12 });
+                            }
+                            y += 3; return;
+                        }
+                        if (tag === 'IMG') {
+                            const src = node.getAttribute('src') || '';
+                            if (/^data:image\\/(png|jpeg|jpg);base64,/i.test(src)) {
+                                try {
+                                    const image = new Image();
+                                    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = src; });
+                                    const maxW = usableW, maxH = 300;
+                                    const scale = Math.min(maxW / image.naturalWidth, maxH / image.naturalHeight, 1);
+                                    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+                                    nextPage(h + 8);
+                                    doc.addImage(src, /png/i.test(src.slice(0, 30)) ? 'PNG' : 'JPEG', margin, y, w, h);
+                                    y += h + 10;
+                                } catch (_) { drawParagraph({ textContent: '[Image could not be embedded]', tagName: 'P', querySelector: () => null }); }
+                            }
+                            return;
+                        }
+                        if (tag === 'BR') { y += 8; return; }
+                        for (const child of Array.from(node.childNodes)) await walk(child);
+                        if (tag === 'DIV' || tag === 'SECTION') y += 3;
+                    };
+                    for (const child of Array.from(parsed.body.childNodes)) await walk(child);
+                    if (converted.messages && converted.messages.length) {
+                        setSuiteStatus('Word converted. Some unsupported Word features may have been simplified; please review the PDF.', false);
+                    } else {
+                        setSuiteStatus('Word converted to PDF with paragraph and table layout. Please review images and complex formatting.', false);
+                    }
                     doc.save(optVal || 'word-to-pdf.pdf');
-                    setSuiteStatus('Word converted to PDF!', false);
                     return;
                 }
 
