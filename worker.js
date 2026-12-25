@@ -669,7 +669,8 @@ async function verifyPassword(password, user) {
 function hexToBytes(hex) { return new Uint8Array((hex.match(/.{1,2}/g)||[]).map(x=>parseInt(x,16))); }
 async function createAccountToken(env,email) {
   if(!env.WEBHOOK_SECRET) throw new Error('Auth signing secret missing');
-  const account=await env.PRO_CODES_KV.get('account:'+email,'json');\n  const payload=btoa(JSON.stringify({sub:email,v:Number(account?.authVersion||0),exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const account=await env.PRO_CODES_KV.get('account:'+email,'json');
+  const payload=btoa(JSON.stringify({sub:email,v:Number(account?.authVersion||0),exp:Date.now()+30*86400000})).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
   return payload+'.'+bytesToHex(new Uint8Array(sig));
@@ -683,7 +684,10 @@ async function accountEmailFromRequest(request,env) {
     const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
     if(!constantTimeEqual(bytesToHex(new Uint8Array(sig)),signature)) return '';
     const decoded=JSON.parse(atob(payload.replace(/-/g,'+').replace(/_/g,'/')));
-    if (decoded.exp <= Date.now()) return '';\n    const email=String(decoded.sub||'').toLowerCase();\n    const user=await env.PRO_CODES_KV.get('account:'+email,'json');\n    return user && Number(decoded.v||0)===Number(user.authVersion||0) ? email : '';
+    if (decoded.exp <= Date.now()) return '';
+    const email=String(decoded.sub||'').toLowerCase();
+    const user=await env.PRO_CODES_KV.get('account:'+email,'json');
+    return user && Number(decoded.v||0)===Number(user.authVersion||0) ? email : '';
   } catch (_) { return ''; }
 }
 function publicAccount(user) {
