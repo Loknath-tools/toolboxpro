@@ -1796,11 +1796,6 @@
                     const colWidths = weights.map(w => usableW * w / totalWeight);
                     const fontSize = maxCols > 8 ? 6.5 : maxCols > 5 ? 7.5 : 9;
                     const padX = 4, padY = 5, lineH = fontSize * 1.25;
-                    const drawCellText = (value, x, y, width) => {
-                        const text = String(value ?? '').replace(/\r?\n/g, ' ').trim();
-                        const lines = doc.splitTextToSize(text, Math.max(8, width - padX * 2));
-                        doc.text(lines, x + padX, y + padY + fontSize, { baseline: 'alphabetic' });
-                    };
                     let y = top;
                     doc.setFont('helvetica', 'bold');
                     doc.setFontSize(13);
@@ -1810,33 +1805,40 @@
                     for (let r = 0; r < rows.length; r++) {
                         const row = Array.from({ length: maxCols }, (_, c) => String(rows[r][c] ?? ''));
                         const cellLines = row.map((value, c) => doc.splitTextToSize(value.replace(/\r?\n/g, ' '), Math.max(8, colWidths[c] - padX * 2)));
-                        const rowH = Math.max(18, ...cellLines.map(lines => lines.length * lineH + padY * 2));
-                        if (y + rowH > pageH - bottom) {
-                            doc.addPage();
-                            y = 38;
-                            doc.setFont('helvetica', 'bold');
-                            doc.setFontSize(8);
-                            doc.text(String(firstSheetName).slice(0, 90) + ' (continued)', margin, 24);
-                            doc.setFont('helvetica', 'normal');
-                            doc.setFontSize(fontSize);
-                        }
-                        let x = margin;
-                        for (let c = 0; c < maxCols; c++) {
-                            doc.setDrawColor(190);
-                            doc.setLineWidth(0.35);
-                            doc.rect(x, y, colWidths[c], rowH);
-                            if (r === 0) {
-                                doc.setFillColor(235, 240, 248);
-                                doc.rect(x, y, colWidths[c], rowH, 'F');
-                                doc.rect(x, y, colWidths[c], rowH);
+                        const lineCount = Math.max(1, ...cellLines.map(lines => lines.length));
+                        let lineOffset = 0;
+                        while (lineOffset < lineCount) {
+                            if (y + 18 > pageH - bottom) {
+                                doc.addPage();
+                                y = 38;
                                 doc.setFont('helvetica', 'bold');
-                            } else {
+                                doc.setFontSize(8);
+                                doc.text(String(firstSheetName).slice(0, 90) + ' (continued)', margin, 24);
                                 doc.setFont('helvetica', 'normal');
+                                doc.setFontSize(fontSize);
                             }
-                            drawCellText(row[c], x, y, colWidths[c]);
-                            x += colWidths[c];
+                            const availableLines = Math.max(1, Math.floor((pageH - bottom - y - padY * 2) / lineH));
+                            const chunkLines = Math.min(lineCount - lineOffset, availableLines);
+                            const rowH = Math.max(18, chunkLines * lineH + padY * 2);
+                            let x = margin;
+                            for (let c = 0; c < maxCols; c++) {
+                                doc.setDrawColor(190);
+                                doc.setLineWidth(0.35);
+                                if (r === 0 && lineOffset === 0) {
+                                    doc.setFillColor(235, 240, 248);
+                                    doc.rect(x, y, colWidths[c], rowH, 'F');
+                                }
+                                doc.rect(x, y, colWidths[c], rowH);
+                                doc.setFont('helvetica', r === 0 ? 'bold' : 'normal');
+                                const visibleLines = cellLines[c].slice(lineOffset, lineOffset + chunkLines);
+                                if (visibleLines.length) {
+                                    doc.text(visibleLines, x + padX, y + padY + fontSize, { baseline: 'alphabetic' });
+                                }
+                                x += colWidths[c];
+                            }
+                            y += rowH;
+                            lineOffset += chunkLines;
                         }
-                        y += rowH;
                     }
                     doc.save(optVal || 'excel-to-pdf.pdf');
                     setSuiteStatus('Excel worksheet converted to a paginated PDF table. Only the first worksheet is exported; review very wide sheets for readability.', false);
