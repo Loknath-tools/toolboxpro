@@ -432,7 +432,7 @@ export default {
         }
         const body = await request.json();
         const email = String(body.email || '').trim().toLowerCase();
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return Response.json({ok:false,error:'Enter a valid email address.'},{status:400,headers:cors});
         }
         const generic = {ok:true,message:'If an account exists for this email, a reset code will be sent shortly.'};
@@ -474,7 +474,7 @@ export default {
         const email = String(body.email || '').trim().toLowerCase();
         const otp = String(body.otp || '').trim();
         const newPassword = String(body.newPassword || '');
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !/^\\d{6}$/.test(otp) || newPassword.length < 8) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(otp) || newPassword.length < 8) {
           return Response.json({ok:false,error:'Enter a valid email, 6-digit code, and a password of at least 8 characters.'},{status:400,headers:cors});
         }
         const resetKey = 'password-reset:' + email;
