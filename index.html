@@ -1885,7 +1885,42 @@
                     const firstSheetName = wb.SheetNames && wb.SheetNames[0];
                     if (!firstSheetName || !wb.Sheets[firstSheetName]) throw new Error('The workbook has no readable worksheet.');
                     const ws = wb.Sheets[firstSheetName];
-                    const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false });
+                    const getCellDisplay = (address, depth = 0) => {
+                        if (depth > 8) return '';
+                        const cell = ws[address];
+                        if (!cell) return '';
+                        if (cell.w !== undefined && cell.w !== null && String(cell.w) !== '') return String(cell.w);
+                        if (cell.v !== undefined && cell.v !== null) return String(cell.v);
+                        if (!cell.f) return '';
+                        const formula = String(cell.f).replace(/^=/, '').trim();
+                        const numberAt = ref => {
+                            const value = Number(getCellDisplay(ref, depth + 1).replace(/,/g, ''));
+                            return Number.isFinite(value) ? value : 0;
+                        };
+                        const sumMatch = formula.match(/^SUM\\(\\s*([A-Z]+\\d+)\\s*:\\s*([A-Z]+\\d+)\\s*\\)$/i);
+                        if (sumMatch) {
+                            const range = window.XLSX.utils.decode_range(sumMatch[1] + ':' + sumMatch[2]);
+                            let total = 0;
+                            for (let rr = range.s.r; rr <= range.e.r; rr++) for (let cc = range.s.c; cc <= range.e.c; cc++) total += numberAt(window.XLSX.utils.encode_cell({ r: rr, c: cc }));
+                            return String(total);
+                        }
+                        const binary = formula.match(/^([A-Z]+\\d+|\\d+(?:\\.\\d+)?)\\s*([+*\\-/])\\s*([A-Z]+\\d+|\\d+(?:\\.\\d+)?)$/i);
+                        if (binary) {
+                            const operand = token => /^[A-Z]+\\d+$/i.test(token) ? numberAt(token.toUpperCase()) : Number(token);
+                            const left = operand(binary[1]), right = operand(binary[3]);
+                            if (binary[2] === '+') return String(left + right);
+                            if (binary[2] === '-') return String(left - right);
+                            if (binary[2] === '*') return String(left * right);
+                            if (binary[2] === '/' && right !== 0) return String(left / right);
+                        }
+                        return '=' + formula;
+                    };
+                    const usedRange = ws['!ref'] ? window.XLSX.utils.decode_range(ws['!ref']) : null;
+                    const rows = usedRange ? Array.from({ length: usedRange.e.r - usedRange.s.r + 1 }, (_, rowOffset) =>
+                        Array.from({ length: usedRange.e.c - usedRange.s.c + 1 }, (_, colOffset) =>
+                            getCellDisplay(window.XLSX.utils.encode_cell({ r: usedRange.s.r + rowOffset, c: usedRange.s.c + colOffset }))
+                        )
+                    ) : [];
                     if (!rows.length || !rows.some(row => row.some(cell => String(cell).trim() !== ''))) {
                         throw new Error('The first worksheet is empty. Add data and try again.');
                     }
