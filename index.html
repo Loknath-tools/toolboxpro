@@ -1695,7 +1695,7 @@
                 if (key === 'powerpoint-to-pdf') {
                     if (!window.JSZip || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PPTX or PDF library did not load.');
                     const pptx = await window.JSZip.loadAsync(primaryBuf);
-                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\\d+)/)[1]));
+                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
                     if (!slidePaths.length) throw new Error('No PowerPoint slides were found. Please upload a valid .pptx file.');
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
