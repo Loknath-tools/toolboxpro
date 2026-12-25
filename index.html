@@ -1769,7 +1769,7 @@
                         if (y + needed > pageH - bottom) { doc.addPage(); y = 48; }
                     };
                     const drawParagraph = (element, options = {}) => {
-                        const text = (element.textContent || '').replace(/\\s+/g, ' ').trim();
+                            const text = (element.textContent || '').replace(/\s+/g, ' ').trim();
                         if (!text) { y += 7; return; }
                         const heading = /^H[1-6]$/.test(element.tagName);
                         const size = options.size || (heading ? Math.max(13, 22 - Number(element.tagName.slice(1)) * 1.5) : 10.5);
@@ -1790,7 +1790,7 @@
                     };
                     const drawTable = (table) => {
                         const sourceRows = Array.from(table.querySelectorAll('tr')).map(tr =>
-                            Array.from(tr.querySelectorAll(':scope > th, :scope > td')).map(td => (td.innerText || td.textContent || '').replace(/\\s+/g, ' ').trim())
+                                Array.from(tr.querySelectorAll(':scope > th, :scope > td')).map(td => (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim())
                         ).filter(row => row.length);
                         if (!sourceRows.length) return;
                         const cols = Math.max(...sourceRows.map(row => row.length));
@@ -1828,7 +1828,7 @@
                     };
                     const walk = async (node) => {
                         if (node.nodeType === 3) {
-                            const value = (node.nodeValue || '').replace(/\\s+/g, ' ').trim();
+                                const value = (node.nodeValue || '').replace(/\s+/g, ' ').trim();
                             if (value) drawParagraph({ textContent: value, tagName: 'P', querySelector: () => null });
                             return;
                         }
@@ -1848,7 +1848,7 @@
                         }
                         if (tag === 'IMG') {
                             const src = node.getAttribute('src') || '';
-                            if (/^data:image\\/(png|jpeg|jpg);base64,/i.test(src)) {
+                            if (/^data:image\/(png|jpeg|jpg);base64,/i.test(src)) {
                                 try {
                                     const image = new Image();
                                     await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = src; });
@@ -1897,16 +1897,16 @@
                             const value = Number(getCellDisplay(ref, depth + 1).replace(/,/g, ''));
                             return Number.isFinite(value) ? value : 0;
                         };
-                        const sumMatch = formula.match(/^SUM\\(\\s*([A-Z]+\\d+)\\s*:\\s*([A-Z]+\\d+)\\s*\\)$/i);
+                        const sumMatch = formula.match(/^SUM\(\s*([A-Z]+\d+)\s*:\s*([A-Z]+\d+)\s*\)$/i);
                         if (sumMatch) {
                             const range = window.XLSX.utils.decode_range(sumMatch[1] + ':' + sumMatch[2]);
                             let total = 0;
                             for (let rr = range.s.r; rr <= range.e.r; rr++) for (let cc = range.s.c; cc <= range.e.c; cc++) total += numberAt(window.XLSX.utils.encode_cell({ r: rr, c: cc }));
                             return String(total);
                         }
-                        const binary = formula.match(/^([A-Z]+\\d+|\\d+(?:\\.\\d+)?)\\s*([+*\\-/])\\s*([A-Z]+\\d+|\\d+(?:\\.\\d+)?)$/i);
+                        const binary = formula.match(/^([A-Z]+\d+|\d+(?:\.\d+)?)\s*([+*\/-])\s*([A-Z]+\d+|\d+(?:\.\d+)?)$/i);
                         if (binary) {
-                            const operand = token => /^[A-Z]+\\d+$/i.test(token) ? numberAt(token.toUpperCase()) : Number(token);
+                        const operand = token => /^[A-Z]+\d+$/i.test(token) ? numberAt(token.toUpperCase()) : Number(token);
                             const left = operand(binary[1]), right = operand(binary[3]);
                             if (binary[2] === '+') return String(left + right);
                             if (binary[2] === '-') return String(left - right);
