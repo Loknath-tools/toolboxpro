@@ -2637,7 +2637,7 @@
                 <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">Please Log In or Sign Up before buying a Pro plan or activating a key.</p>
                 <input id="wtbLoginEmail" type="email" placeholder="Email Address" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <input id="wtbLoginPass" type="password" placeholder="Password" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
-                <div id="wtbAuthMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
+                <div id="wtbLoginMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
                 <button type="button" onclick="submitWtbLogin()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Log In</button>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;">
                     <button type="button" onclick="renderSignupView()" style="background:none;border:none;padding:0;color:#38bdf8;cursor:pointer;text-decoration:underline;">Create New Account</button>
@@ -2653,7 +2653,7 @@
                 <input id="wtbSignName" type="text" placeholder="Full Name" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <input id="wtbSignEmail" type="email" placeholder="Email Address" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <input id="wtbSignPass" type="password" minlength="8" autocomplete="new-password" placeholder="Create Password (min 8 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
-                <div id="wtbAuthMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
+                <div id="wtbSignupMsg" style="color:#f87171;font-size:13px;margin-bottom:8px;"></div>
                 <button type="button" onclick="submitWtbSignup()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#10b981;color:#0f172a;font-weight:700;cursor:pointer;">Sign Up</button>
                 <p style="margin-top:12px;font-size:13px;text-align:center;"><button type="button" onclick="renderLoginView()" style="background:none;border:none;padding:0;color:#38bdf8;cursor:pointer;text-decoration:underline;">Already have an account? Log In</button></p>
             `;
@@ -2667,7 +2667,7 @@
                 <button type="button" onclick="sendWtbResetOtp()" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;margin-bottom:12px;">Send OTP</button>
                 <input id="wtbResetOtp" type="text" placeholder="6-digit OTP" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
                 <input id="wtbResetNewPass" type="password" minlength="8" autocomplete="new-password" placeholder="New Password (min 8 chars)" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;box-sizing:border-box;">
-                <div id="wtbAuthMsg" style="color:#fbbf24;font-size:13px;margin-bottom:8px;"></div>
+                <div id="wtbResetMsg" style="color:#fbbf24;font-size:13px;margin-bottom:8px;"></div>
                 <button type="button" onclick="confirmWtbReset()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Update Password</button>
                 <p style="margin-top:10px;font-size:13px;text-align:center;"><button type="button" onclick="renderLoginView()" style="background:none;border:none;padding:0;color:#38bdf8;cursor:pointer;text-decoration:underline;">Back to Log In</button></p>
             `;
@@ -2711,7 +2711,7 @@
         async function submitWtbLogin() {
             const email = document.getElementById('wtbLoginEmail').value.trim();
             const password = document.getElementById('wtbLoginPass').value;
-            const msgEl = document.getElementById('wtbAuthMsg');
+            const msgEl = document.getElementById('wtbLoginMsg');
             if (!email || !password) { msgEl.textContent = 'Please enter email and password.'; return; }
             msgEl.textContent = 'Logging in...';
             try {
@@ -2734,7 +2734,7 @@
             const name = document.getElementById('wtbSignName').value.trim();
             const email = document.getElementById('wtbSignEmail').value.trim();
             const password = document.getElementById('wtbSignPass').value;
-            const msgEl = document.getElementById('wtbAuthMsg');
+            const msgEl = document.getElementById('wtbSignupMsg');
             if (!name || !email || !password) { msgEl.textContent = 'Please fill in all fields.'; return; }
             msgEl.textContent = 'Creating account...';
             try {
@@ -2755,7 +2755,7 @@
 
         async function sendWtbResetOtp() {
             const email = document.getElementById('wtbResetEmail').value.trim();
-            const msgEl = document.getElementById('wtbAuthMsg');
+            const msgEl = document.getElementById('wtbResetMsg');
             if (!email) { msgEl.textContent = 'Please enter your registered email.'; return; }
             msgEl.textContent = 'Sending OTP...';
             try {
@@ -2780,7 +2780,7 @@
             const email = document.getElementById('wtbResetEmail').value.trim();
             const otp = document.getElementById('wtbResetOtp').value.trim();
             const newPassword = document.getElementById('wtbResetNewPass').value;
-            const msgEl = document.getElementById('wtbAuthMsg');
+            const msgEl = document.getElementById('wtbResetMsg');
             if (!email || !otp || !newPassword) { msgEl.textContent = 'Please fill in email, OTP, and new password.'; return; }
             msgEl.textContent = 'Updating password...';
             try {
