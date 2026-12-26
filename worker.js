@@ -238,16 +238,29 @@ export default {
           return Response.json({ ok: false, error: 'Verified buyer email missing' }, { status: 400, headers: cors });
         }
         const eventKey = 'payment:gumroad:sale:' + saleId;
-        if (await env.PRO_CODES_KV.get(eventKey)) return Response.json({ ok: true, duplicate: true }, { headers: cors });
-        const activationKey = generateRandomKey();
-        await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
-          email, days, used: false, createdAt: Date.now(), provider: 'gumroad', saleId
-        }));
+        const prior = await env.PRO_CODES_KV.get(eventKey, 'json');
+        if (prior && (prior.email !== email || Number(prior.days) !== days)) {
+          return Response.json({ ok: false, error: 'Sale record does not match the verified buyer or plan' }, { status: 409, headers: cors });
+        }
+        const activationKey = prior?.activationKey || generateRandomKey();
+        if (!prior) {
+          const paymentRecord = { saleId, email, days, activationKey, createdAt: Date.now(), emailSent: false };
+          await env.PRO_CODES_KV.put(eventKey, JSON.stringify(paymentRecord));
+          await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
+            email, days, used: false, createdAt: paymentRecord.createdAt, provider: 'gumroad', saleId
+          }));
+        } else if (!await env.PRO_CODES_KV.get('key:' + activationKey)) {
+          await env.PRO_CODES_KV.put('key:' + activationKey, JSON.stringify({
+            email, days, used: false, createdAt: prior.createdAt || Date.now(), provider: 'gumroad', saleId
+          }));
+        }
         const emailResult = await sendProKeyEmail(env, email, activationKey, days);
         if (!emailResult.ok) {
-          return Response.json({ ok: false, keyIssued: true, emailSent: false, error: 'Key saved; email delivery failed and requires retry' }, { status: 502, headers: cors });
+          return Response.json({ ok: false, keyIssued: true, emailSent: false, error: 'Key saved; webhook retry will resend the same activation key' }, { status: 502, headers: cors });
         }
-        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({ saleId, activationKey, processedAt: Date.now() }));
+        await env.PRO_CODES_KV.put(eventKey, JSON.stringify({
+          ...(prior || {}), saleId, email, days, activationKey, emailSent: true, processedAt: Date.now()
+        }));
         return Response.json({ ok: true, keyIssued: true, emailSent: true, days }, { headers: cors });
       } catch (err) {
         return Response.json({ ok: false, error: 'Gumroad webhook processing failed' }, { status: 500, headers: cors });
