@@ -1,6 +1,10 @@
 name: World Tool Box Pro - 24/7 Monitor
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/monitor.yml"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
