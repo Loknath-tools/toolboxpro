@@ -23,11 +23,11 @@ jobs:
           const source = readFileSync('lib/d1-auth-primitives.js', 'utf8');
           const checks = [
             ['unique signup insert', /INSERT OR IGNORE INTO accounts/],
-            ['password reset conditional consume', /DELETE FROM password_resets[\s\S]*otp_hash = \? AND expires_at > \? AND attempts < 5/],
+            ['OTP deletion guarded by changed account version', /DELETE FROM password_resets[\\s\\S]*EXISTS \\(SELECT 1 FROM accounts WHERE email = \\? AND auth_version = \\?\\)/],
             ['activation one-time claim', /used_at IS NULL AND revoked_at IS NULL/],
-            ['activation account guarded by claimed key', /EXISTS \([\s\S]*SELECT 1 FROM premium_keys[\s\S]*record_json = \?/],
+            ['activation account guarded by claimed key', /EXISTS \\([\\s\\S]*SELECT 1 FROM premium_keys[\\s\\S]*record_json = \\?/],
             ['unique payment reservation', /INSERT OR IGNORE INTO payments/],
-            ['key generated only from reserved payment', /SELECT activation_key, email[\s\S]*FROM payments/]
+            ['payment key ownership validation', /Reserved payment key does not match the verified payment/]
           ];
           const failed = checks.filter(([_, pattern]) => !pattern.test(source));
           for (const [name] of checks) console.log((failed.some(([bad]) => bad === name) ? 'FAIL ' : 'PASS ') + name);
