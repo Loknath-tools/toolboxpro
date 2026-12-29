@@ -20,6 +20,13 @@
       "id": "801f8ce3ab7a48a7af02b44892d98a88"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "worldtoolboxpro-auth",
+      "database_id": "8e9b40c5-55d9-4c9f-8c85-74164269e530"
+    }
+  ],
   "preview": {
     "kv_namespaces": [
       {
