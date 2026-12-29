@@ -1,4 +1,4 @@
-name: World Tool Box Pro - 24/7 Monitor
+name: World Tool Box Pro Monitor
 
 on:
   push:
@@ -21,74 +21,28 @@ jobs:
   monitor:
     runs-on: ubuntu-latest
     steps:
-      - name: Check website, SEO and payment endpoints
-        id: checks
+      - name: Check homepage, SEO and API routes
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -uo pipefail
           BASE="https://worldtoolboxpro.online"
           FAIL=0
-          REPORT=""
+          HOME_HTML="$(curl -fsSL --max-time 30 "$BASE/" 2>/dev/null || true)"
+          if [[ "$HOME_HTML" == *"<title>World Tool Box Pro"* ]]; then echo "PASS homepage title"; else echo "FAIL homepage title"; FAIL=1; fi
+          if [[ "$HOME_HTML" == *'name="description"'* ]]; then echo "PASS meta description"; else echo "FAIL meta description"; FAIL=1; fi
 
-          check_status() {
-            local label="$1" url="$2" expected="$3"
-            local actual
-            actual="$(curl -sS -L -o /dev/null -w '%{http_code}' --max-time 25 "$url" || true)"
-            if [ "$actual" = "$expected" ]; then
-              REPORT+=$'PASS: '"$label"$' returned '"$actual"$'\n'
-            else
-              REPORT+=$'FAIL: '"$label"$' returned '"$actual"$' (expected '"$expected"$')\n'
-              FAIL=1
-            fi
-          }
+          SITEMAP="$(curl -fsSL --max-time 25 "$BASE/sitemap.xml" 2>/dev/null || true)"
+          if [[ "$SITEMAP" == *"<urlset"* && "$SITEMAP" == *"https://worldtoolboxpro.online/"* ]]; then echo "PASS canonical sitemap"; else echo "FAIL canonical sitemap"; FAIL=1; fi
 
-          HOME_HTML="$(curl -fsSL --max-time 30 "$BASE/" || true)"
-          if grep -qi '<title>World Tool Box Pro' <<< "$HOME_HTML"; then
-            REPORT+=$'PASS: Homepage and page title\n'
-          else
-            REPORT+=$'FAIL: Homepage unavailable or title missing\n'
-            FAIL=1
-          fi
-          if grep -qi 'name="description"' <<< "$HOME_HTML"; then
-            REPORT+=$'PASS: Meta description present\n'
-          else
-            REPORT+=$'FAIL: Meta description missing\n'
-            FAIL=1
-          fi
-
-          SITEMAP="$(curl -fsSL --max-time 25 "$BASE/sitemap.xml" || true)"
-          if grep -q '<urlset' <<< "$SITEMAP"; then
-            REPORT+=$'PASS: Sitemap responds with XML\n'
-          else
-            REPORT+=$'FAIL: Sitemap missing or invalid\n'
-            FAIL=1
-          fi
-          if grep -q 'https://worldtoolboxpro.online/' <<< "$SITEMAP"; then
-            REPORT+=$'PASS: Sitemap uses canonical domain\n'
-          else
-            REPORT+=$'FAIL: Sitemap does not list canonical domain\n'
-            FAIL=1
-          fi
-
-          ROBOTS_HTTP="$(curl -sSL -H 'Cache-Control: no-cache' -o /tmp/wtb-robots.txt -w '%{http_code}' --max-time 25 "$BASE/robots.txt" || true)"
+          ROBOTS_STATUS="$(curl -sSL -H 'Cache-Control: no-cache' -o /tmp/wtb-robots.txt -w '%{http_code}' --max-time 25 "$BASE/robots.txt" 2>/dev/null || true)"
           ROBOTS="$(cat /tmp/wtb-robots.txt 2>/dev/null || true)"
-          if [ "$ROBOTS_HTTP" = "200" ] && grep -q 'Sitemap: https://worldtoolboxpro.online/sitemap.xml' <<< "$ROBOTS"; then
-            REPORT+=
+          if [[ "$ROBOTS_STATUS" == "200" && "$ROBOTS" == *"Sitemap: https://worldtoolboxpro.online/sitemap.xml"* ]]; then echo "PASS robots.txt"; else echo "FAIL robots.txt status=$ROBOTS_STATUS body=$ROBOTS"; FAIL=1; fi
 
-          check_status "Razorpay webhook route (safe GET probe)" "$BASE/api/payment-webhook" "405"
-          check_status "Razorpay test webhook route (safe GET probe)" "$BASE/api/payment-webhook-test" "405"
-          check_status "Gumroad webhook route (safe GET probe)" "$BASE/api/gumroad-webhook" "405"
-          check_status "Email test route (safe GET probe)" "$BASE/api/test-email" "405"
-          check_status "Test activation route (safe GET probe)" "$BASE/api/test-activation-key" "405"
-
-          printf '%s' "$REPORT" | tee monitor-report.txt
-          echo "failed=$FAIL" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<EOF"
-            printf '%s' "$REPORT"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$FAIL" -ne 0 ]; then exit 1; fi
+          for path in /api/payment-webhook /api/payment-webhook-test /api/gumroad-webhook /api/test-email /api/test-activation-key; do
+            STATUS="$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 25 "$BASE$path" 2>/dev/null || true)"
+            if [[ "$STATUS" == "405" ]]; then echo "PASS $path route"; else echo "FAIL $path status=$STATUS"; FAIL=1; fi
+          done
+          exit "$FAIL"
 
       - name: Create or update a monitoring alert
         if: failure()
@@ -101,196 +55,7 @@ jobs:
               "",
               "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
               "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed.",
-              "This alert is automatically maintained by GitHub Actions."
-            ].join("\n");
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
-            });
-            const existing = issues.find(i => i.title === title);
-            if (existing) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.number, body
-              });
-            } else {
-              await github.rest.issues.create({
-                owner: context.repo.owner, repo: context.repo.repo,
-                title, body
-              });
-            }
-PASS: robots.txt responds 200 and points to canonical sitemap\n'
-          else
-            REPORT+=
-
-          check_status "Razorpay webhook route (safe GET probe)" "$BASE/api/payment-webhook" "405"
-          check_status "Razorpay test webhook route (safe GET probe)" "$BASE/api/payment-webhook-test" "405"
-          check_status "Gumroad webhook route (safe GET probe)" "$BASE/api/gumroad-webhook" "405"
-          check_status "Email test route (safe GET probe)" "$BASE/api/test-email" "405"
-          check_status "Test activation route (safe GET probe)" "$BASE/api/test-activation-key" "405"
-
-          printf '%s' "$REPORT" | tee monitor-report.txt
-          echo "failed=$FAIL" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<EOF"
-            printf '%s' "$REPORT"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$FAIL" -ne 0 ]; then exit 1; fi
-
-      - name: Create or update a monitoring alert
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const title = "Automated monitor: World Tool Box Pro needs attention";
-            const body = [
-              "The scheduled website monitor detected one or more failures.",
-              "",
-              "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
-              "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed.",
-              "This alert is automatically maintained by GitHub Actions."
-            ].join("\n");
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
-            });
-            const existing = issues.find(i => i.title === title);
-            if (existing) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.number, body
-              });
-            } else {
-              await github.rest.issues.create({
-                owner: context.repo.owner, repo: context.repo.repo,
-                title, body
-              });
-            }
-FAIL: robots.txt HTTP '"$ROBOTS_HTTP"
-
-          check_status "Razorpay webhook route (safe GET probe)" "$BASE/api/payment-webhook" "405"
-          check_status "Razorpay test webhook route (safe GET probe)" "$BASE/api/payment-webhook-test" "405"
-          check_status "Gumroad webhook route (safe GET probe)" "$BASE/api/gumroad-webhook" "405"
-          check_status "Email test route (safe GET probe)" "$BASE/api/test-email" "405"
-          check_status "Test activation route (safe GET probe)" "$BASE/api/test-activation-key" "405"
-
-          printf '%s' "$REPORT" | tee monitor-report.txt
-          echo "failed=$FAIL" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<EOF"
-            printf '%s' "$REPORT"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$FAIL" -ne 0 ]; then exit 1; fi
-
-      - name: Create or update a monitoring alert
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const title = "Automated monitor: World Tool Box Pro needs attention";
-            const body = [
-              "The scheduled website monitor detected one or more failures.",
-              "",
-              "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
-              "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed.",
-              "This alert is automatically maintained by GitHub Actions."
-            ].join("\n");
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
-            });
-            const existing = issues.find(i => i.title === title);
-            if (existing) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.number, body
-              });
-            } else {
-              await github.rest.issues.create({
-                owner: context.repo.owner, repo: context.repo.repo,
-                title, body
-              });
-            }
- body: '"${ROBOTS:0:180}"
-
-          check_status "Razorpay webhook route (safe GET probe)" "$BASE/api/payment-webhook" "405"
-          check_status "Razorpay test webhook route (safe GET probe)" "$BASE/api/payment-webhook-test" "405"
-          check_status "Gumroad webhook route (safe GET probe)" "$BASE/api/gumroad-webhook" "405"
-          check_status "Email test route (safe GET probe)" "$BASE/api/test-email" "405"
-          check_status "Test activation route (safe GET probe)" "$BASE/api/test-activation-key" "405"
-
-          printf '%s' "$REPORT" | tee monitor-report.txt
-          echo "failed=$FAIL" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<EOF"
-            printf '%s' "$REPORT"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$FAIL" -ne 0 ]; then exit 1; fi
-
-      - name: Create or update a monitoring alert
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const title = "Automated monitor: World Tool Box Pro needs attention";
-            const body = [
-              "The scheduled website monitor detected one or more failures.",
-              "",
-              "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
-              "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed.",
-              "This alert is automatically maintained by GitHub Actions."
-            ].join("\n");
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
-            });
-            const existing = issues.find(i => i.title === title);
-            if (existing) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: existing.number, body
-              });
-            } else {
-              await github.rest.issues.create({
-                owner: context.repo.owner, repo: context.repo.repo,
-                title, body
-              });
-            }
-\n'
-            FAIL=1
-          fi
-
-          check_status "Razorpay webhook route (safe GET probe)" "$BASE/api/payment-webhook" "405"
-          check_status "Razorpay test webhook route (safe GET probe)" "$BASE/api/payment-webhook-test" "405"
-          check_status "Gumroad webhook route (safe GET probe)" "$BASE/api/gumroad-webhook" "405"
-          check_status "Email test route (safe GET probe)" "$BASE/api/test-email" "405"
-          check_status "Test activation route (safe GET probe)" "$BASE/api/test-activation-key" "405"
-
-          printf '%s' "$REPORT" | tee monitor-report.txt
-          echo "failed=$FAIL" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<EOF"
-            printf '%s' "$REPORT"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$FAIL" -ne 0 ]; then exit 1; fi
-
-      - name: Create or update a monitoring alert
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const title = "Automated monitor: World Tool Box Pro needs attention";
-            const body = [
-              "The scheduled website monitor detected one or more failures.",
-              "",
-              "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
-              "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed.",
-              "This alert is automatically maintained by GitHub Actions."
+              "Payment checks are safe GET-only route probes; no payment or customer data was changed."
             ].join("\n");
             const { data: issues } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
