@@ -21,12 +21,13 @@ jobs:
   monitor:
     runs-on: ubuntu-latest
     steps:
-      - name: Check homepage, SEO and API routes
+      - name: Check homepage, SEO, account and payment endpoints
         shell: bash
         run: |
           set -uo pipefail
           BASE="https://worldtoolboxpro.online"
           FAIL=0
+
           HOME_HTML="$(curl -fsSL --max-time 30 "$BASE/" 2>/dev/null || true)"
           if [[ "$HOME_HTML" == *"<title>World Tool Box Pro"* ]]; then echo "PASS homepage title"; else echo "FAIL homepage title"; FAIL=1; fi
           if [[ "$HOME_HTML" == *'name="description"'* ]]; then echo "PASS meta description"; else echo "FAIL meta description"; FAIL=1; fi
@@ -38,10 +39,41 @@ jobs:
           ROBOTS="$(cat /tmp/wtb-robots.txt 2>/dev/null || true)"
           if [[ "$ROBOTS_STATUS" == "200" && "$ROBOTS" == *"Sitemap: https://worldtoolboxpro.online/sitemap.xml"* ]]; then echo "PASS robots.txt"; else echo "FAIL robots.txt status=$ROBOTS_STATUS body=$ROBOTS"; FAIL=1; fi
 
-          for path in /api/payment-webhook /api/payment-webhook-test /api/gumroad-webhook /api/test-email /api/test-activation-key; do
-            STATUS="$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 25 "$BASE$path" 2>/dev/null || true)"
-            if [[ "$STATUS" == "405" ]]; then echo "PASS $path route"; else echo "FAIL $path status=$STATUS"; FAIL=1; fi
-          done
+          check_get() {
+            local path="$1" expected="$2"
+            local status
+            status="$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 25 "$BASE$path" 2>/dev/null || true)"
+            if [[ "$status" == "$expected" ]]; then echo "PASS GET $path ($status)"; else echo "FAIL GET $path ($status; expected $expected)"; FAIL=1; fi
+          }
+          check_post() {
+            local path="$1" expected="$2" extra_header="$3"
+            local status
+            if [[ -n "$extra_header" ]]; then
+              status="$(curl -sSL -X POST -H 'Content-Type: application/json' -H "$extra_header" -d '{}' -o /dev/null -w '%{http_code}' --max-time 25 "$BASE$path" 2>/dev/null || true)"
+            else
+              status="$(curl -sSL -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' --max-time 25 "$BASE$path" 2>/dev/null || true)"
+            fi
+            if [[ "$status" == "$expected" ]]; then echo "PASS POST $path ($status)"; else echo "FAIL POST $path ($status; expected $expected)"; FAIL=1; fi
+          }
+
+          check_get /api/payment-webhook 405
+          check_get /api/payment-webhook-test 405
+          check_get /api/gumroad-webhook 405
+          check_get /api/test-email 405
+          check_get /api/test-activation-key 405
+          check_get /api/me 401
+
+          # Empty test payloads are deliberately invalid: they must not create accounts, send email, or issue keys.
+          check_post /api/signup 400 ""
+          check_post /api/login 401 ""
+          check_post /api/forgot-password 400 ""
+          check_post /api/reset-password 400 ""
+          check_post /api/payment-webhook 401 "X-Razorpay-Signature: invalid"
+          check_post /api/payment-webhook-test 401 "X-Razorpay-Signature: invalid"
+          check_post /api/gumroad-webhook 401 ""
+          check_post /api/test-email 401 "X-Webhook-Secret: invalid"
+          check_post /api/test-activation-key 401 "X-Webhook-Secret: invalid"
+
           exit "$FAIL"
 
       - name: Create or update a monitoring alert
@@ -55,7 +87,7 @@ jobs:
               "",
               "Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
               "",
-              "Payment checks are safe GET-only route probes; no payment or customer data was changed."
+              "POST probes use intentionally invalid or empty payloads and must not create accounts, send email, or issue premium keys."
             ].join("\n");
             const { data: issues } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100
