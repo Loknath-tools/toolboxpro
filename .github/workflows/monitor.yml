@@ -42,13 +42,13 @@ jobs:
           }
 
           HOME_HTML="$(curl -fsSL --max-time 30 "$BASE/" || true)"
-          if printf '%s' "$HOME_HTML" | grep -qi '<title>World Tool Box Pro'; then
+          if grep -qi '<title>World Tool Box Pro' <<< "$HOME_HTML"; then
             REPORT+=$'PASS: Homepage and page title\n'
           else
             REPORT+=$'FAIL: Homepage unavailable or title missing\n'
             FAIL=1
           fi
-          if printf '%s' "$HOME_HTML" | grep -qi 'name="description"'; then
+          if grep -qi 'name="description"' <<< "$HOME_HTML"; then
             REPORT+=$'PASS: Meta description present\n'
           else
             REPORT+=$'FAIL: Meta description missing\n'
@@ -56,13 +56,13 @@ jobs:
           fi
 
           SITEMAP="$(curl -fsSL --max-time 25 "$BASE/sitemap.xml" || true)"
-          if printf '%s' "$SITEMAP" | grep -q '<urlset'; then
+          if grep -q '<urlset' <<< "$SITEMAP"; then
             REPORT+=$'PASS: Sitemap responds with XML\n'
           else
             REPORT+=$'FAIL: Sitemap missing or invalid\n'
             FAIL=1
           fi
-          if printf '%s' "$SITEMAP" | grep -q 'https://worldtoolboxpro.online/'; then
+          if grep -q 'https://worldtoolboxpro.online/' <<< "$SITEMAP"; then
             REPORT+=$'PASS: Sitemap uses the canonical domain\n'
           else
             REPORT+=$'FAIL: Sitemap does not list the canonical domain worldtoolboxpro.online\n'
