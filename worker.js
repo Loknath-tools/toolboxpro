@@ -7,6 +7,12 @@ const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </url>
 </urlset>`;
 
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+
+Sitemap: https://worldtoolboxpro.online/sitemap.xml
+`;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -26,6 +32,17 @@ export default {
         status: 200,
         headers: {
           'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600'
+        }
+      });
+    }
+
+    // Robots policy for search crawlers; keep sitemap on the canonical domain.
+    if (url.pathname === '/robots.txt') {
+      return new Response(ROBOTS_TXT, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'public, max-age=3600'
         }
       });
