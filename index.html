@@ -724,7 +724,7 @@
             { id: 'compress-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
             { id: 'powerpoint-to-pdf', kind: 'pdf', cat: 'convert', badge: 'PPTX', icon: 'fa-solid fa-file-pdf', title: 'PowerPoint to PDF (Text Only)', desc: 'Extract text from PPTX slides into a readable PDF. Original slide design, images, charts and animations are not preserved.', accept: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', optLabel: 'PDF filename (optional):', optPlaceholder: 'powerpoint-text.pdf' },
             { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'DOC', icon: 'fa-solid fa-file-word', title: 'PDF Text to Word-Compatible DOC', desc: 'Export selectable PDF text to a Word-compatible document with approximate page layout and positioning. Scanned PDFs need OCR first; complex fonts and images may not transfer.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
-            { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', keywords: 'word doc docx microsoft word ওয়ার্ড ওয়ার্ড পিডিএফ pdf', desc: 'Convert a DOCX Word document to PDF. Tables, images and advanced formatting may not be preserved.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
+            { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', keywords: 'word doc docx microsoft word ওয়ার্ড ওয়ার্ড পিডিএফ pdf', desc: 'Convert readable DOCX text, basic tables and supported images to PDF. Complex layouts, fonts and advanced Word formatting may be simplified.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
             { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
             { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Rebuild approximate columns and table rows from selectable PDF text alignment; complex merged cells may need review.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
             { id: 'ocr-text-extractor', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-magnifying-glass-chart', title: 'OCR Text Extractor', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
@@ -1790,9 +1790,27 @@
                         setSuiteStatus('Word or PDF library did not load. Check your internet connection and retry.', true);
                         return;
                     }
-                    const converted = await window.mammoth.convertToHtml({ arrayBuffer: primaryBuf });
+                    if (!(primaryBuf instanceof ArrayBuffer) || primaryBuf.byteLength < 4) {
+                        setSuiteStatus('The selected Word file is empty or could not be read. Choose a valid .docx file and retry.', true);
+                        return;
+                    }
+                    let converted;
+                    try {
+                        converted = await window.mammoth.convertToHtml({ arrayBuffer: primaryBuf });
+                    } catch (conversionError) {
+                        setSuiteStatus('This Word file could not be opened. Make sure it is a valid, unprotected .docx document.', true);
+                        return;
+                    }
                     const parser = new DOMParser();
-                    const parsed = parser.parseFromString(converted.value || '<p>Empty document</p>', 'text/html');
+                    const parsed = parser.parseFromString(converted.value || '', 'text/html');
+                    const hasContent = Boolean(
+                        (parsed.body.textContent || '').replace(/\\s+/g, '').length ||
+                        parsed.body.querySelector('img, table')
+                    );
+                    if (!hasContent) {
+                        setSuiteStatus('No readable text, table or image was found in this Word document. No PDF was created.', true);
+                        return;
+                    }
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
                     const pageW = doc.internal.pageSize.getWidth();
