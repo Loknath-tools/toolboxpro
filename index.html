@@ -1697,12 +1697,20 @@
                 }
 
                 if (key === 'powerpoint-to-pdf') {
-                    if (!window.JSZip || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PPTX or PDF library did not load.');
-                    const pptx = await window.JSZip.loadAsync(primaryBuf);
-                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
+                    if (!window.JSZip || !window.jspdf || !window.jspdf.jsPDF) throw new Error('PowerPoint or PDF library did not load. Check your internet connection and retry.');
+                    if (!(primaryBuf instanceof ArrayBuffer) || primaryBuf.byteLength < 4) throw new Error('The selected PowerPoint file is empty or could not be read.');
+                    let pptx;
+                    try {
+                        pptx = await window.JSZip.loadAsync(primaryBuf);
+                    } catch (_) {
+                        throw new Error('This is not a readable .pptx file. Please choose a valid, unprotected PowerPoint presentation.');
+                    }
+                    if (!pptx.file('ppt/presentation.xml')) throw new Error('The file does not contain a valid PowerPoint presentation structure.');
+                    const slidePaths = Object.keys(pptx.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name) && !pptx.files[name].dir).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
                     if (!slidePaths.length) throw new Error('No PowerPoint slides were found. Please upload a valid .pptx file.');
                     const { jsPDF } = window.jspdf;
-                    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+                    // Landscape gives extracted slide text a more presentation-friendly reading area.
+                    const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape', compress: true });
                     let first = true, extractedCount = 0;
                     for (let i = 0; i < slidePaths.length; i++) {
                         const xml = await pptx.file(slidePaths[i]).async('text');
@@ -1715,9 +1723,9 @@
                         doc.text('Slide ' + (i + 1), 40, 42);
                         doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
                         const raw = textRuns.join('  ');
-                        const lines = doc.splitTextToSize(raw || '[No readable text on this slide]', 515);
+                        const lines = doc.splitTextToSize(raw || '[No readable text on this slide]', doc.internal.pageSize.getWidth() - 80);
                         let y = 68;
-                        for (const line of lines) { if (y > 780) { doc.addPage(); y = 45; } doc.text(line, 40, y); y += 15; }
+                        for (const line of lines) { if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 45; } doc.text(line, 40, y); y += 15; }
                         extractedCount += textRuns.length;
                     }
                     downloadBlobFile(doc.output('blob'), (optVal || 'powerpoint-text.pdf').replace(/\.pptx$/i, '.pdf'));
