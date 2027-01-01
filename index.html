@@ -1098,6 +1098,16 @@
             setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
 
+        function safePdfOutputName(value, fallback) {
+            const cleaned = String(value || '').trim()
+                .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
+                .replace(/\s+/g, ' ')
+                .replace(/\.+$/g, '')
+                .slice(0, 100);
+            const base = cleaned.replace(/\.pdf$/i, '').trim() || fallback;
+            return base + '.pdf';
+        }
+
         function parsePageIndices(inputStr, totalPages) {
             if (!inputStr || !inputStr.trim() || !Number.isInteger(totalPages) || totalPages < 1) return [];
             const tokens = inputStr.split(',').map((s) => s.trim());
@@ -1336,27 +1346,45 @@
                 setSuiteStatus('Processing on your device...', false);
 
                 if (key === 'merge-pdf') {
+                    if (!PDFDocument) { setSuiteStatus('PDF engine is not loaded. Refresh the page and try again.', true); return; }
                     if (activePdfFiles.length < 2) { setSuiteStatus('Please select at least 2 PDF files.', true); return; }
-                    const merged = await PDFDocument.create();
-                    for (const f of activePdfFiles) {
-                        const src = await PDFDocument.load(await f.arrayBuffer());
-                        (await merged.copyPages(src, src.getPageIndices())).forEach((p) => merged.addPage(p));
+                    if (activePdfFiles.some((f) => !f || !Number.isFinite(f.size) || f.size <= 0)) {
+                        setSuiteStatus('One or more selected files are empty. Remove them and try again.', true); return;
                     }
-                    downloadBlobFile(new Blob([await merged.save()], { type: 'application/pdf' }), optVal || 'merged-document.pdf');
-                    setSuiteStatus('Merged PDF downloaded!', false);
+                    const merged = await PDFDocument.create();
+                    let importedPages = 0;
+                    for (const f of activePdfFiles) {
+                        const bytes = await f.arrayBuffer();
+                        if (!bytes.byteLength) throw new Error('A selected PDF file is empty.');
+                        const src = await PDFDocument.load(bytes);
+                        const pageIndices = src.getPageIndices();
+                        if (!pageIndices.length) throw new Error('A selected PDF contains no pages.');
+                        (await merged.copyPages(src, pageIndices)).forEach((p) => merged.addPage(p));
+                        importedPages += pageIndices.length;
+                    }
+                    if (!importedPages || !merged.getPageCount()) throw new Error('No PDF pages could be merged.');
+                    const output = await merged.save();
+                    if (!output || !output.length) throw new Error('The merged PDF output is empty.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), safePdfOutputName(optVal, 'merged-document'));
+                    setSuiteStatus('Merged ' + activePdfFiles.length + ' PDF files (' + importedPages + ' pages) and downloaded the result.', false);
                     return;
                 }
 
                 const primaryBuf = await activePdfFiles[0].arrayBuffer();
 
                 if (key === 'split-pdf') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const src = await PDFDocument.load(primaryBuf);
-                    const indices = parsePageIndices(optVal, src.getPageCount());
-                    if (!indices.length) { setSuiteStatus('Enter valid page numbers (e.g., 1,2).', true); return; }
+                    const total = src.getPageCount();
+                    if (!total) throw new Error('The selected PDF contains no pages.');
+                    const indices = parsePageIndices(optVal, total);
+                    if (!indices.length) { setSuiteStatus('Enter valid page numbers from 1 to ' + total + ' (comma-separated, e.g., 1,2).', true); return; }
                     const outPdf = await PDFDocument.create();
                     (await outPdf.copyPages(src, indices)).forEach((p) => outPdf.addPage(p));
-                    downloadBlobFile(new Blob([await outPdf.save()], { type: 'application/pdf' }), 'split-pages.pdf');
-                    setSuiteStatus('Split PDF downloaded!', false);
+                    const output = await outPdf.save();
+                    if (!output || !output.length || !outPdf.getPageCount()) throw new Error('Could not create the extracted-pages PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), 'split-pages.pdf');
+                    setSuiteStatus('Extracted ' + indices.length + ' page(s) from ' + total + ' and downloaded the PDF.', false);
                     return;
                 }
 
@@ -1494,17 +1522,22 @@
                 }
 
                 if (key === 'delete-pdf-pages') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
                     const total = pdfDoc.getPageCount();
-                    const delSet = new Set(parsePageIndices(optVal, total));
-                    if (!delSet.size) { setSuiteStatus('Enter valid page numbers to remove.', true); return; }
+                    if (!total) throw new Error('The selected PDF contains no pages.');
+                    const indices = parsePageIndices(optVal, total);
+                    const delSet = new Set(indices);
+                    if (!delSet.size) { setSuiteStatus('Enter valid page numbers from 1 to ' + total + ' (comma-separated, e.g., 2,4).', true); return; }
                     const keep = [];
                     for (let i = 0; i < total; i++) if (!delSet.has(i)) keep.push(i);
                     if (!keep.length) { setSuiteStatus('You cannot delete every page from a PDF.', true); return; }
                     const outDoc = await PDFDocument.create();
                     (await outDoc.copyPages(pdfDoc, keep)).forEach((p) => outDoc.addPage(p));
-                    downloadBlobFile(new Blob([await outDoc.save()], { type: 'application/pdf' }), 'pages-deleted.pdf');
-                    setSuiteStatus('Selected pages removed!', false);
+                    const output = await outDoc.save();
+                    if (!output || !output.length || outDoc.getPageCount() !== keep.length) throw new Error('Could not create the updated PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), 'pages-deleted.pdf');
+                    setSuiteStatus('Removed ' + delSet.size + ' page(s); ' + keep.length + ' page(s) remain.', false);
                     return;
                 }
 
