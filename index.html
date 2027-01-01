@@ -1595,9 +1595,14 @@
                     return;
                 }
                 if (key === 'resave-pdf') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
-                    downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), 'rebuilt-pdf.pdf');
-                    setSuiteStatus('PDF rebuilt and downloaded!', false);
+                    const total = pdfDoc.getPageCount();
+                    if (!total) throw new Error('The selected PDF contains no pages.');
+                    const output = await pdfDoc.save();
+                    if (!output || !output.length) throw new Error('Could not rebuild this PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), safePdfOutputName(optVal, 'rebuilt-pdf'));
+                    setSuiteStatus('PDF rebuilt and downloaded (' + total + ' page(s)). This re-save does not repair every type of PDF corruption.', false);
                     return;
                 }
 
@@ -1615,27 +1620,41 @@
                 }
 
                 if (key === 'pdf-page-size-checker') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
-                    const lines = pdfDoc.getPages().map((p, i) => {
+                    const pages = pdfDoc.getPages();
+                    if (!pages.length) throw new Error('The selected PDF contains no pages.');
+                    const lines = pages.map((p, i) => {
                         const { width, height } = p.getSize();
-                        return `Page ${i + 1}: ${width.toFixed(1)} x ${height.toFixed(1)} pt (${width > height ? 'Landscape' : 'Portrait'})`;
+                        const orientation = Math.abs(width - height) < 0.1 ? 'Square' : width > height ? 'Landscape' : 'Portrait';
+                        return `Page ${i + 1}: ${width.toFixed(1)} x ${height.toFixed(1)} pt (${orientation})`;
                     });
-                    showSuiteOutput(`Total Pages: ${pdfDoc.getPageCount()}\n` + lines.join('\n'));
-                    setSuiteStatus('Page dimensions checked!', false);
+                    showSuiteOutput(`Total Pages: ${pages.length}\n` + lines.join('\n'));
+                    setSuiteStatus('Checked page dimensions for all ' + pages.length + ' page(s).', false);
                     return;
                 }
 
                 if (key === 'crop-pdf-pages') {
-                    const pct = Math.min(100, Math.max(50, Number(optVal) || 85));
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
+                    const rawPct = optVal === undefined || optVal === null || String(optVal).trim() === '' ? 85 : Number(optVal);
+                    if (!Number.isFinite(rawPct) || rawPct < 50 || rawPct > 100) {
+                        setSuiteStatus('Enter a crop percentage from 50 to 100.', true); return;
+                    }
+                    const pct = rawPct;
                     const pdfDoc = await PDFDocument.load(primaryBuf);
-                    pdfDoc.getPages().forEach((p) => {
+                    const pages = pdfDoc.getPages();
+                    if (!pages.length) throw new Error('The selected PDF contains no pages.');
+                    pages.forEach((p) => {
                         const { width, height } = p.getSize();
+                        if (!(width > 0 && height > 0)) throw new Error('A page has invalid dimensions and cannot be cropped.');
                         const padX = (width * (100 - pct)) / 200;
                         const padY = (height * (100 - pct)) / 200;
                         p.setCropBox(padX, padY, width - padX * 2, height - padY * 2);
                     });
-                    downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), `cropped-${pct}pct.pdf`);
-                    setSuiteStatus(`Cropped to ${pct}% visible area!`, false);
+                    const output = await pdfDoc.save();
+                    if (!output || !output.length) throw new Error('Could not create the cropped PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), safePdfOutputName('', `cropped-${pct}pct`));
+                    setSuiteStatus(`Set the visible crop area to ${pct}% on all ${pages.length} page(s). Original page content is retained outside the crop area.`, false);
                     return;
                 }
 
