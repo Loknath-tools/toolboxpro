@@ -15,19 +15,21 @@ function makeDb() {
     CREATE TABLE password_resets(email TEXT PRIMARY KEY, otp_hash TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL, last_requested_at INTEGER NOT NULL);
     CREATE TABLE webhook_events(provider TEXT NOT NULL,event_id TEXT NOT NULL,status TEXT NOT NULL,record_json TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(provider,event_id));
   `);
-  const wrap = stmt => ({
-    bind(...args) { return wrapBound(stmt, args); },
+  const wrap = (stmt, query) => ({
+    query, args: [],
+    bind(...args) { return wrapBound(stmt, args, query); },
     first() { return stmt.get(); },
     run() { const r=stmt.run(); return {success:true,meta:{changes:Number(r.changes)}}; }
   });
-  function wrapBound(stmt,args) {
+  function wrapBound(stmt,args,query) {
     return {
+      query, args,
       first() { return stmt.get(...args); },
       run() { const r=stmt.run(...args); return {success:true,meta:{changes:Number(r.changes)}}; }
     };
   }
   return {
-    prepare(query) { return wrap(sql.prepare(query)); },
+    prepare(query) { return wrap(sql.prepare(query), query); },
     async batch(items) {
       sql.exec('BEGIN');
       try {
