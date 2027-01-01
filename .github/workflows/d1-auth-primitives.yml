@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Check D1 helper module syntax
         run: node --check lib/d1-auth-primitives.js
+      - name: Run D1 primitive runtime tests against SQLite
+        run: node --experimental-sqlite --test tests/d1-auth-primitives.test.js
       - name: Check required atomic guards are present
         run: |
           node --input-type=module <<'NODE'
