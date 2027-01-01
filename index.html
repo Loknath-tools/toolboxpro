@@ -723,7 +723,7 @@
             { id: 'pdf-text-translator', kind: 'pdf', cat: 'ocr', badge: 'Free workflow', icon: 'fa-solid fa-language', title: 'PDF Text Translator (Free)', desc: 'Extract PDF text on your device and open in free Google Translate without a paid API.', accept: '.pdf,application/pdf', optLabel: 'Target language (bn, hi, or en):', optPlaceholder: 'bn' },
             { id: 'compress-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-compress', title: 'Compress PDF', desc: 'Reduce PDF size by rendering pages as optimized images.', accept: '.pdf,application/pdf', optLabel: 'Quality (0.4 to 0.9, default 0.65):', optPlaceholder: '0.65' },
             { id: 'powerpoint-to-pdf', kind: 'pdf', cat: 'convert', badge: 'PPTX', icon: 'fa-solid fa-file-pdf', title: 'PowerPoint to PDF (Text Only)', desc: 'Extract text from PPTX slides into a readable PDF. Original slide design, images, charts and animations are not preserved.', accept: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', optLabel: 'PDF filename (optional):', optPlaceholder: 'powerpoint-text.pdf' },
-            { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'DOC', icon: 'fa-solid fa-file-word', title: 'PDF Text to Word-Compatible DOC', desc: 'Export selectable PDF text as a simple Word-compatible .doc file; complex layout and images are not preserved.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
+            { id: 'pdf-to-word', kind: 'pdf', cat: 'convert', badge: 'DOC', icon: 'fa-solid fa-file-word', title: 'PDF Text to Word-Compatible DOC', desc: 'Export selectable PDF text to a Word-compatible document with approximate page layout and positioning. Scanned PDFs need OCR first; complex fonts and images may not transfer.', accept: '.pdf,application/pdf', optLabel: 'Word filename (optional):', optPlaceholder: 'converted-document.doc' },
             { id: 'word-to-pdf', kind: 'pdf', cat: 'convert', badge: 'DOCX', icon: 'fa-solid fa-file-pdf', title: 'Word to PDF', keywords: 'word doc docx microsoft word ওয়ার্ড ওয়ার্ড পিডিএফ pdf', desc: 'Convert a DOCX Word document to PDF. Tables, images and advanced formatting may not be preserved.', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', optLabel: 'PDF filename (optional):', optPlaceholder: 'word-to-pdf.pdf' },
             { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
             { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Rebuild approximate columns and table rows from selectable PDF text alignment; complex merged cells may need review.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
@@ -1723,14 +1723,22 @@
 
                 if (key === 'pdf-to-word') {
                     const pages = await extractPdfLayout(primaryBuf);
-                    const body = pages.map(page => {
+                    const hasSelectableText = pages.some(page =>
+                        page.lines.some(line => line.items.some(item => String(item.text || '').trim()))
+                    );
+                    if (!hasSelectableText) {
+                        setSuiteStatus('No selectable text was found. This may be a scanned PDF; run OCR Text Extractor first, then convert the searchable PDF.', true);
+                        return;
+                    }
+                    const body = pages.map((page, index) => {
                         const lines = page.lines.map(pdfLayoutLineToHtml).join('');
+                        const pageBreak = index < pages.length - 1 ? 'page-break-after:always;' : '';
                         return '<section style="position:relative;width:' + page.width + 'px;height:' + page.height +
-                            'px;overflow:hidden;page-break-after:always;background:#fff;color:#111;margin:0 auto 18px;">' + lines + '</section>';
+                            'px;overflow:hidden;' + pageBreak + 'background:#fff;color:#111;margin:0 auto 18px;">' + lines + '</section>';
                     }).join('');
                     const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:0}body{font-family:Arial,sans-serif;margin:0;background:#eee}section{box-sizing:border-box}</style></head><body>' + body + '</body></html>';
                     downloadBlobFile(new Blob([html], { type: 'application/msword;charset=utf-8' }), optVal || 'converted-document.doc');
-                    setSuiteStatus('Word document downloaded with page layout, text positioning and approximate formatting. Complex fonts, images and columns may need manual adjustment.', false);
+                    setSuiteStatus('Word document downloaded with page layout and text positioning. Scanned PDFs need OCR first; complex fonts, images and columns may need manual adjustment.', false);
                     return;
                 }
 
