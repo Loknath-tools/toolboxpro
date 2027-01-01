@@ -1486,7 +1486,9 @@
                 }
 
                 if (['add-watermark', 'add-signature-to-pdf', 'advanced-pdf-editor'].includes(key)) {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
+                    if (!pdfDoc.getPageCount()) throw new Error('The selected PDF contains no pages.');
                     const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
                     if (key === 'advanced-pdf-editor') {
                         const parts = (optVal || '').split(',');
@@ -1497,28 +1499,42 @@
                         page.drawText(txt, { x: width * xp / 100, y: height * (1 - yp / 100), size: 13, font, color: rgb(0.1, 0.1, 0.1), maxWidth: width * (1 - xp / 100) - 20 });
                     } else {
                         const txt = optVal || (key === 'add-watermark' ? 'WATERMARK' : 'SIGNED');
+                        if (txt.length > 120) { setSuiteStatus('Text is too long. Please keep it within 120 characters.', true); return; }
                         pdfDoc.getPages().forEach((page) => {
                             const { width, height } = page.getSize();
-                            if (key === 'add-watermark') page.drawText(txt, { x: width * 0.2, y: height * 0.5, size: 32, font, color: rgb(0.5, 0.5, 0.6), rotate: degrees(30), opacity: 0.35 });
-                            else page.drawText(txt, { x: 40, y: 45, size: 13, font, color: rgb(0.1, 0.45, 0.35) });
+                            if (key === 'add-watermark') {
+                                page.drawText(txt, { x: width * 0.2, y: height * 0.5, size: 32, font, color: rgb(0.5, 0.5, 0.6), rotate: degrees(30), opacity: 0.35, maxWidth: width * 0.75 });
+                            } else {
+                                page.drawText(txt, { x: 40, y: 45, size: 13, font, color: rgb(0.1, 0.45, 0.35), maxWidth: Math.max(20, width - 80) });
+                            }
                         });
                     }
-                    downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), `${key}-output.pdf`);
-                    setSuiteStatus(key === 'advanced-pdf-editor' ? 'Positioned text added to the selected page.' : 'Updated PDF downloaded!', false);
+                    const output = await pdfDoc.save();
+                    if (!output || !output.length) throw new Error('Could not create the updated PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), safePdfOutputName('', key + '-output'));
+                    setSuiteStatus(key === 'advanced-pdf-editor' ? 'Positioned text added to the selected page.' : 'Updated PDF downloaded for ' + pdfDoc.getPageCount() + ' page(s).', false);
                     return;
                 }
 
                 if (key === 'add-page-numbers') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
-                    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-                    const prefix = optVal || 'Page';
                     const total = pdfDoc.getPageCount();
+                    if (!total) throw new Error('The selected PDF contains no pages.');
+                    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+                    const prefix = (optVal || 'Page').slice(0, 40);
                     pdfDoc.getPages().forEach((page, idx) => {
                         const { width } = page.getSize();
-                        page.drawText(`${prefix} ${idx + 1} of ${total}`, { x: width / 2 - 30, y: 20, size: 10, font, color: rgb(0.2, 0.2, 0.25) });
+                        const label = `${prefix} ${idx + 1} of ${total}`;
+                        const size = 10;
+                        const textWidth = font.widthOfTextAtSize(label, size);
+                        const x = Math.max(8, (width - textWidth) / 2);
+                        page.drawText(label, { x, y: 20, size, font, color: rgb(0.2, 0.2, 0.25), maxWidth: Math.max(10, width - 16) });
                     });
-                    downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), 'numbered-pdf.pdf');
-                    setSuiteStatus('Page numbers added!', false);
+                    const output = await pdfDoc.save();
+                    if (!output || !output.length) throw new Error('Could not create the numbered PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), 'numbered-pdf.pdf');
+                    setSuiteStatus('Added page numbers to all ' + total + ' page(s).', false);
                     return;
                 }
 
@@ -1586,11 +1602,15 @@
                 }
 
                 if (key === 'pdf-metadata-cleaner') {
+                    if (!primaryBuf || !primaryBuf.byteLength) throw new Error('The selected PDF file is empty.');
                     const pdfDoc = await PDFDocument.load(primaryBuf);
+                    if (!pdfDoc.getPageCount()) throw new Error('The selected PDF contains no pages.');
                     pdfDoc.setTitle(''); pdfDoc.setAuthor(''); pdfDoc.setSubject('');
                     pdfDoc.setKeywords([]); pdfDoc.setProducer(''); pdfDoc.setCreator('');
-                    downloadBlobFile(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), optVal || 'cleaned-metadata.pdf');
-                    setSuiteStatus('Metadata removed!', false);
+                    const output = await pdfDoc.save();
+                    if (!output || !output.length) throw new Error('Could not create the cleaned PDF.');
+                    downloadBlobFile(new Blob([output], { type: 'application/pdf' }), safePdfOutputName(optVal, 'cleaned-metadata'));
+                    setSuiteStatus('Cleared common document metadata fields. Embedded attachments or all possible metadata are not guaranteed to be removed.', false);
                     return;
                 }
 
