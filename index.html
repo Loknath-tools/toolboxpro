@@ -1747,19 +1747,41 @@
                 }
 
                 if (key === 'pdf-to-excel') {
+                    if (!window.XLSX || !window.XLSX.utils) {
+                        setSuiteStatus('Excel library did not load. Check your internet connection and retry.', true);
+                        return;
+                    }
                     const pages = await extractPdfLayout(primaryBuf);
+                    const readablePages = pages.filter(page => page.lines && page.lines.some(line => line.items && line.items.some(item => String(item.text || '').trim())));
+                    if (!readablePages.length) {
+                        setSuiteStatus('No selectable text was found in this PDF. It may be scanned; run OCR first, then convert the searchable PDF to Excel.', true);
+                        return;
+                    }
                     const wb = window.XLSX.utils.book_new();
-                    pages.forEach(page => {
-                        const rows = pdfLayoutPageToExcelRows(page);
+                    let addedSheets = 0;
+                    readablePages.forEach(page => {
+                        const rows = pdfLayoutPageToExcelRows(page)
+                            .map(row => row.map(cell => String(cell == null ? '' : cell).trim()))
+                            .filter(row => row.some(cell => cell));
+                        if (!rows.length) return;
                         const ws = window.XLSX.utils.aoa_to_sheet(rows);
                         const maxCols = Math.max(1, ...rows.map(row => row.length));
-                        ws['!cols'] = Array.from({length:maxCols}, (_,i) => ({ wch: Math.min(48, Math.max(12, ...rows.map(row => String(row[i] || '').length + 2)))}));
+                        ws['!cols'] = Array.from({length:maxCols}, (_,i) => ({
+                            wch: Math.min(48, Math.max(12, ...rows.map(row => String(row[i] || '').length + 2)))
+                        }));
                         ws['!rows'] = rows.map(() => ({ hpt: 20 }));
-                        ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,rows.length-1),c:maxCols-1}}) };
+                        if (rows.length > 1) {
+                            ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:maxCols-1}}) };
+                        }
                         window.XLSX.utils.book_append_sheet(wb, ws, ('Page_' + page.pageNo).slice(0,31));
+                        addedSheets++;
                     });
+                    if (!addedSheets) {
+                        setSuiteStatus('No table or text rows could be reconstructed from this PDF. Check that it contains selectable text.', true);
+                        return;
+                    }
                     window.XLSX.writeFile(wb, optVal || 'reconstructed-pdf-tables.xlsx');
-                    setSuiteStatus('Excel workbook downloaded with columns inferred from PDF text alignment. Review merged cells and complex tables for accuracy.', false);
+                    setSuiteStatus(`Excel workbook downloaded with ${addedSheets} non-empty page sheet(s). Column positions are inferred; review complex or merged tables for accuracy.`, false);
                     return;
                 }
 
