@@ -20,11 +20,24 @@
       "id": "801f8ce3ab7a48a7af02b44892d98a88"
     }
   ],
-  "preview": {
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "worldtoolboxpro-auth",
+      "database_id": "8e9b40c5-55d9-4c9f-8c85-74164269e530"
+    }
+  ],
+  "previews": {
     "kv_namespaces": [
       {
         "binding": "PRO_CODES_KV",
         "id": "fb95a0ddadbc4f508c4328e8a7f98f73"
+      }
+    ],
+    "d1_databases": [
+      {
+        "binding": "AUTH_DB",
+        "database_id": "30bff7fd-2c85-477b-9fb9-bb9c98148aee"
       }
     ]
   }
