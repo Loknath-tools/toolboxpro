@@ -728,7 +728,7 @@
             { id: 'pdf-to-images', kind: 'pdf', cat: 'convert', badge: 'PNG', icon: 'fa-solid fa-images', title: 'PDF to Images', desc: 'Convert each PDF page into a PNG image.', accept: '.pdf,application/pdf', optLabel: 'ZIP filename (optional):', optPlaceholder: 'pdf-pages-png.zip' },
             { id: 'pdf-to-excel', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-file-excel', title: 'PDF to Excel', desc: 'Rebuild approximate columns and table rows from selectable PDF text alignment; complex merged cells may need review.', accept: '.pdf,application/pdf', optLabel: 'Excel filename (optional):', optPlaceholder: 'extracted-pdf-data.xlsx' },
             { id: 'ocr-text-extractor', kind: 'pdf', cat: 'ocr', badge: 'New', icon: 'fa-solid fa-magnifying-glass-chart', title: 'OCR Text Extractor', desc: 'Recognise printed text in images and scanned PDFs in English, Bengali or Hindi.', accept: '.pdf,image/*,application/pdf', optLabel: 'Language code (eng, ben, or hin):', optPlaceholder: 'eng' },
-            { id: 'excel-to-pdf', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-table', title: 'Excel to PDF', keywords: 'excel xls xlsx spreadsheet worksheet microsoft excel এক্সেল পিডিএফ pdf', desc: 'Convert the first Excel worksheet to PDF. Workbook formatting and additional sheets are not preserved.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
+            { id: 'excel-to-pdf', kind: 'pdf', cat: 'convert', badge: 'XLSX', icon: 'fa-solid fa-table', title: 'Excel to PDF', keywords: 'excel xls xlsx spreadsheet worksheet microsoft excel এক্সেল পিডিএফ pdf', desc: 'Convert every non-empty Excel worksheet to a multi-page PDF. Basic table layout is preserved; advanced workbook styling may need review.', accept: '.xlsx,.xls,.csv', optLabel: 'PDF filename (optional):', optPlaceholder: 'excel-to-pdf.pdf' },
             { id: 'image-to-pdf', kind: 'pdf', cat: 'convert', badge: 'Popular', icon: 'fa-solid fa-file-image', title: 'Image to PDF', desc: 'Combine JPG or PNG images into a PDF.', accept: 'image/*', multiple: true, optLabel: 'PDF filename (optional):', optPlaceholder: 'images-combined.pdf' },
             { id: 'reverse-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-arrow-rotate-left', title: 'Reverse PDF Pages', desc: 'Reverse the page order of a PDF document.', accept: '.pdf,application/pdf', optLabel: 'Output filename (optional):', optPlaceholder: 'reversed-pages.pdf' },
             { id: 'duplicate-pdf-pages', kind: 'pdf', cat: 'organize', badge: 'New', icon: 'fa-solid fa-copy', title: 'Duplicate PDF Pages', desc: 'Copy selected pages one or more times in a PDF.', accept: '.pdf,application/pdf', optLabel: 'Pages to duplicate (e.g., 1,2):', optPlaceholder: '1' },
@@ -1909,14 +1909,26 @@
                         return '=' + formula;
                     };
                     const { jsPDF } = window.jspdf;
-                    const firstSheet = wb.Sheets[sheetNames[0]];
-                    if (!firstSheet) throw new Error('The first worksheet is missing or unreadable.');
-                    const firstRange = firstSheet['!ref'] ? window.XLSX.utils.decode_range(firstSheet['!ref']) : null;
-                    const firstLandscape = firstRange ? firstRange.e.c - firstRange.s.c + 1 > 5 : false;
+                    const nonEmptySheetNames = sheetNames.filter(sheetName => {
+                        const ws = wb.Sheets[sheetName];
+                        if (!ws || !ws['!ref']) return false;
+                        const range = window.XLSX.utils.decode_range(ws['!ref']);
+                        for (let r = range.s.r; r <= range.e.r; r++) {
+                            for (let c = range.s.c; c <= range.e.c; c++) {
+                                const address = window.XLSX.utils.encode_cell({ r, c });
+                                if (String(getCellDisplay(ws, address)).trim() !== '') return true;
+                            }
+                        }
+                        return false;
+                    });
+                    if (!nonEmptySheetNames.length) throw new Error('The workbook has no non-empty worksheets to export.');
+                    const firstSheet = wb.Sheets[nonEmptySheetNames[0]];
+                    const firstRange = window.XLSX.utils.decode_range(firstSheet['!ref']);
+                    const firstLandscape = firstRange.e.c - firstRange.s.c + 1 > 5;
                     const doc = new jsPDF({ orientation: firstLandscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4', compress: true });
                     const margin = 34, top = 58, bottom = 34;
                     let exportedSheets = 0;
-                    for (const sheetName of sheetNames) {
+                    for (const sheetName of nonEmptySheetNames) {
                         const ws = wb.Sheets[sheetName];
                         if (!ws) continue;
                         const range = ws['!ref'] ? window.XLSX.utils.decode_range(ws['!ref']) : null;
