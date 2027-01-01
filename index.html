@@ -1654,27 +1654,31 @@
                             }
                             redactSpec = v;
                         }
-                        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+                        const firstCanvas = canvases[0];
+                        const firstPage = [Math.max(1, firstCanvas.width * 0.75), Math.max(1, firstCanvas.height * 0.75)];
+                        const doc = new jsPDF({ unit: 'pt', format: firstPage, orientation: firstPage[0] > firstPage[1] ? 'landscape' : 'portrait', compress: true });
                         for (let i = 0; i < canvases.length; i++) {
-                            if (i > 0) doc.addPage();
                             const c = canvases[i];
+                            const pageSize = [Math.max(1, c.width * 0.75), Math.max(1, c.height * 0.75)];
+                            if (i > 0) doc.addPage(pageSize, pageSize[0] > pageSize[1] ? 'landscape' : 'portrait');
                             if (key === 'pdf-redact' && i === redactSpec[0] - 1) {
                                 const ctx = c.getContext('2d');
                                 ctx.fillStyle = '#000000';
                                 ctx.fillRect(c.width * redactSpec[1] / 100, c.height * redactSpec[2] / 100, c.width * redactSpec[3] / 100, c.height * redactSpec[4] / 100);
                             }
                             const dataUrl = c.toDataURL(key === 'pdf-redact' ? 'image/png' : 'image/jpeg', quality);
-                            const pw = doc.internal.pageSize.getWidth();
-                            doc.addImage(dataUrl, key === 'pdf-redact' ? 'PNG' : 'JPEG', 0, 0, pw, (c.height / c.width) * pw);
+                            doc.addImage(dataUrl, key === 'pdf-redact' ? 'PNG' : 'JPEG', 0, 0, pageSize[0], pageSize[1]);
                         }
                         const outputBlob = doc.output('blob');
-                        if (key === 'compress-pdf' && outputBlob.size >= activePdfFiles[0].size) {
-                            setSuiteStatus('This PDF could not be reduced at the selected quality. Try a lower quality value (for example 0.4). No larger file was downloaded.', true);
-                            showSuiteOutput(`Original: ${(activePdfFiles[0].size / 1024).toFixed(1)} KB\\nProcessed: ${(outputBlob.size / 1024).toFixed(1)} KB`);
-                            return;
-                        }
                         downloadBlobFile(outputBlob, key === 'pdf-redact' ? 'redacted-document.pdf' : 'compressed-document.pdf');
-                        setSuiteStatus(key === 'compress-pdf' ? `Compressed PDF downloaded (${(outputBlob.size / 1024).toFixed(1)} KB).` : 'Processed PDF downloaded!', false);
+                        if (key === 'compress-pdf') {
+                            const originalSize = activePdfFiles[0].size;
+                            const saved = originalSize - outputBlob.size;
+                            showSuiteOutput(`Original: ${(originalSize / 1024).toFixed(1)} KB\\nProcessed: ${(outputBlob.size / 1024).toFixed(1)} KB\\n${saved > 0 ? `Saved: ${(saved / 1024).toFixed(1)} KB` : 'The output is larger; try a lower quality setting for a smaller file.'}`);
+                            setSuiteStatus(saved > 0 ? `Compressed PDF downloaded (${(outputBlob.size / 1024).toFixed(1)} KB).` : `PDF downloaded, but it is ${(Math.abs(saved) / 1024).toFixed(1)} KB larger than the original.`, saved <= 0);
+                        } else {
+                            setSuiteStatus('Processed PDF downloaded!', false);
+                        }
                         return;
                     }
                     if (key === 'pdf-to-powerpoint') {
