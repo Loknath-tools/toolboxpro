@@ -1671,8 +1671,18 @@
                             if (i > 0) doc.addPage(pageSize, pageSize[0] > pageSize[1] ? 'landscape' : 'portrait');
                             if (key === 'pdf-redact' && i === redactSpec[0] - 1) {
                                 const ctx = c.getContext('2d');
+                                if (!ctx) throw new Error('Could not prepare the selected PDF page for redaction.');
+                                // Use outward rounding so fractional pixel edges are fully covered.
+                                const left = Math.max(0, Math.floor(c.width * redactSpec[1] / 100));
+                                const top = Math.max(0, Math.floor(c.height * redactSpec[2] / 100));
+                                const right = Math.min(c.width, Math.ceil(c.width * (redactSpec[1] + redactSpec[3]) / 100));
+                                const bottom = Math.min(c.height, Math.ceil(c.height * (redactSpec[2] + redactSpec[4]) / 100));
+                                if (right <= left || bottom <= top) throw new Error('The selected redaction area is too small. Increase its width or height.');
+                                ctx.save();
+                                ctx.globalCompositeOperation = 'source-over';
                                 ctx.fillStyle = '#000000';
-                                ctx.fillRect(c.width * redactSpec[1] / 100, c.height * redactSpec[2] / 100, c.width * redactSpec[3] / 100, c.height * redactSpec[4] / 100);
+                                ctx.fillRect(left, top, right - left, bottom - top);
+                                ctx.restore();
                             }
                             const dataUrl = c.toDataURL(key === 'pdf-redact' ? 'image/png' : 'image/jpeg', quality);
                             doc.addImage(dataUrl, key === 'pdf-redact' ? 'PNG' : 'JPEG', 0, 0, pageSize[0], pageSize[1]);
@@ -1685,7 +1695,7 @@
                             showSuiteOutput(`Original: ${(originalSize / 1024).toFixed(1)} KB\\nProcessed: ${(outputBlob.size / 1024).toFixed(1)} KB\\n${saved > 0 ? `Saved: ${(saved / 1024).toFixed(1)} KB` : 'The output is larger; try a lower quality setting for a smaller file.'}`);
                             setSuiteStatus(saved > 0 ? `Compressed PDF downloaded (${(outputBlob.size / 1024).toFixed(1)} KB).` : `PDF downloaded, but it is ${(Math.abs(saved) / 1024).toFixed(1)} KB larger than the original.`, saved <= 0);
                         } else {
-                            setSuiteStatus('Processed PDF downloaded!', false);
+                            setSuiteStatus('Redacted PDF downloaded. Page ' + redactSpec[0] + ' was covered; all pages were rasterized. Check the output carefully before sharing.', false);
                         }
                         return;
                     }
