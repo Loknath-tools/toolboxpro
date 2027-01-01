@@ -1721,12 +1721,18 @@
                         setSuiteStatus('PowerPoint presentation downloaded. Each slide contains the corresponding PDF page as an image.', false);
                         return;
                     }
+                    if (!window.JSZip) throw new Error('The ZIP library did not load. Check your internet connection and retry.');
+                    if (!canvases.length) throw new Error('No PDF pages were rendered. Please choose a valid PDF.');
                     const zip = new window.JSZip();
                     for (let i = 0; i < canvases.length; i++) {
-                        zip.file(`page-${i + 1}.png`, canvases[i].toDataURL('image/png').split(',')[1], { base64: true });
+                        const canvas = canvases[i];
+                        if (!canvas.width || !canvas.height) throw new Error('PDF page ' + (i + 1) + ' could not be rendered.');
+                        zip.file(`page-${String(i + 1).padStart(3, '0')}.png`, canvas.toDataURL('image/png').split(',')[1], { base64: true });
                     }
-                    downloadBlobFile(await zip.generateAsync({ type: 'blob' }), optVal || 'pdf-pages.zip');
-                    setSuiteStatus('ZIP archive downloaded!', false);
+                    const archive = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+                    const zipName = (optVal || 'pdf-pages.zip').trim().replace(/[\\/:*?"<>|]/g, '-');
+                    downloadBlobFile(archive, /\\.zip$/i.test(zipName) ? zipName : zipName + '.zip');
+                    setSuiteStatus('Exported ' + canvases.length + ' PDF page image(s) to a compressed ZIP archive.', false);
                     return;
                 }
 
@@ -2081,21 +2087,48 @@
                 }
 
                 if (key === 'image-to-pdf') {
+                    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('The PDF library did not load. Check your internet connection and retry.');
+                    if (!activePdfFiles.length) throw new Error('Select at least one image to convert.');
                     const { jsPDF } = window.jspdf;
-                    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
                     const pw = doc.internal.pageSize.getWidth();
                     const ph = doc.internal.pageSize.getHeight();
                     for (let i = 0; i < activePdfFiles.length; i++) {
-                        if (i > 0) doc.addPage();
-                        const dataUrl = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = () => reject(new Error('Could not read image ' + (i + 1) + '.')); fr.readAsDataURL(activePdfFiles[i]); });
-                        const img = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Image ' + (i + 1) + ' is not a supported image.')); im.src = dataUrl; });
+                        const file = activePdfFiles[i];
+                        if (!file.type || !file.type.startsWith('image/')) throw new Error('File ' + (i + 1) + ' is not a supported image.');
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const fr = new FileReader();
+                            fr.onload = () => resolve(fr.result);
+                            fr.onerror = () => reject(new Error('Could not read image ' + (i + 1) + '.'));
+                            fr.readAsDataURL(file);
+                        });
+                        const img = await new Promise((resolve, reject) => {
+                            const im = new Image();
+                            im.onload = () => resolve(im);
+                            im.onerror = () => reject(new Error('Image ' + (i + 1) + ' could not be decoded.'));
+                            im.src = dataUrl;
+                        });
                         if (!img.naturalWidth || !img.naturalHeight) throw new Error('Image ' + (i + 1) + ' has invalid dimensions.');
-                        const ratio = Math.min((pw - 20) / img.width, (ph - 20) / img.height);
-                        const w = img.width * ratio, h = img.height * ratio;
-                        doc.addImage(dataUrl, activePdfFiles[i].type.includes('png') ? 'PNG' : 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth;
+                        canvas.height = img.naturalHeight;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) throw new Error('Could not process image ' + (i + 1) + '.');
+                        // Flatten transparency onto white and normalize formats (including WebP) to JPEG.
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                        const jpegUrl = canvas.toDataURL('image/jpeg', 0.92);
+                        const ratio = Math.min((pw - 20) / canvas.width, (ph - 20) / canvas.height);
+                        const w = canvas.width * ratio, h = canvas.height * ratio;
+                        if (i > 0) doc.addPage();
+                        doc.addImage(jpegUrl, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h, undefined, 'FAST');
+                        canvas.width = 0;
+                        canvas.height = 0;
                     }
-                    doc.save(optVal || 'images-combined.pdf');
-                    setSuiteStatus('Images converted to PDF!', false);
+                    const outputName = (optVal || 'images-combined.pdf').trim().replace(/[\\/:*?"<>|]/g, '-');
+                    doc.save(/\\.pdf$/i.test(outputName) ? outputName : outputName + '.pdf');
+                    setSuiteStatus('Converted ' + activePdfFiles.length + ' image(s) to PDF. Images were fitted proportionally on A4 pages.', false);
                     return;
                 }
 
